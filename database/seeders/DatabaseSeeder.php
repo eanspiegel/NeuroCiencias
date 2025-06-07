@@ -12,9 +12,7 @@ class DatabaseSeeder extends Seeder
             UserRolesTableSeeder::class,
             TestTypesTableSeeder::class,
             UsersTableSeeder::class,
-            AgeTypesTableSeeder::class,
             PatientSeeder::class,
-            TestQuestionSeeder::class,
         ]);
     }
 }

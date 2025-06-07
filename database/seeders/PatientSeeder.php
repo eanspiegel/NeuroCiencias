@@ -16,28 +16,29 @@ class PatientSeeder extends Seeder
                 'name' => 'Juan',
                 'last_name' => 'Pérez',
                 'age' => 35,
-                'age_type_id' => 1,
+                'birth_date' => '1989-06-07',
                 'created_by' => 2,
-                'created_at' => Carbon::now(),
+                'created_at' => now(),
             ],
             [
                 'id' => 2,
                 'name' => 'María',
                 'last_name' => 'González',
                 'age' => 42,
-                'age_type_id' => 2,
+                'birth_date' => '1982-04-15',
                 'created_by' => 2,
-                'created_at' => Carbon::now(),
+                'created_at' => now(),
             ],
             [
                 'id' => 3,
                 'name' => 'Carlos',
                 'last_name' => 'Ramírez',
                 'age' => 12,
-                'age_type_id' => 2,
+                'birth_date' => '2012-09-01',
                 'created_by' => 2,
-                'created_at' => Carbon::now(),
+                'created_at' => now(),
             ],
         ]);
+
     }
 }

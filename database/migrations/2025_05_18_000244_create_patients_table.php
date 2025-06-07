@@ -11,11 +11,10 @@ return new class extends Migration {
             $table->string('name', 50);
             $table->string('last_name', 50);
             $table->integer('age');
-            $table->foreignId('age_type_id')->constrained('age_types');
+            $table->date('birth_date'); 
             $table->foreignId('created_by')->constrained('users');
             $table->timestamp('created_at')->useCurrent();
             $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
-
         });
     }
 

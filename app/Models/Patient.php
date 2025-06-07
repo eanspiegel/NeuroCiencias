@@ -12,14 +12,7 @@ class Patient extends Model
 
     protected $table = 'patients';
     protected $primaryKey = 'id';
-    protected $fillable = ['id', 'name', 'last_name', 'age', 'age_type_id', 'created_by'];
-
-
-
-    public function ageType()
-    {
-        return $this->belongsTo(AgeType::class, 'age_type_id', 'id');
-    }
+    protected $fillable = ['id', 'name', 'last_name', 'age', 'birth_date', 'created_by'];
 
     public function creator()
     {
