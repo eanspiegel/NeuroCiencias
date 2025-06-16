@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use App\Models\User;
 
 
 
@@ -37,6 +38,7 @@ class AuthController extends Controller implements HasMiddleware
             'username'      => 'required|string|max:255|unique:users,username',
             'name'          => 'required|string|max:255',
             'last_name'     => 'required|string|max:255',
+            'email'         => 'required|email|unique:users,email',
             'user_password' => 'required|string|min:6',
             'role_id'       => 'required|integer|exists:user_roles,id',
         ]);
@@ -49,6 +51,7 @@ class AuthController extends Controller implements HasMiddleware
             'username'      => $request->username,
             'name'          => $request->name,
             'last_name'     => $request->last_name,
+            'email'         => $request->email,
             'user_password' => bcrypt($request->user_password),
             'role_id'       => $request->role_id,
         ])->load('role');
@@ -116,14 +119,30 @@ class AuthController extends Controller implements HasMiddleware
      */
     protected function respondWithToken($token)
     {
-        /** @var \Tymon\JWTAuth\JWTGuard $auth */
         $auth = auth($this->guard);
+        $user = $auth->user()->load('role'); // Asegúrate de traer también su rol, si lo necesitas
 
         return response()->json([
             'access_token' => $token,
             'token_type' => 'bearer',
-            'expires_in' => $auth->factory()->getTTL() * 60
+            'expires_in' => $auth->factory()->getTTL() * 60,
+            'user' => $user // ← ESTA línea es esencial
         ]);
     }
+
+    public function getAllUsers()
+    {
+        // Trae todos los usuarios con su rol (si tienes la relación en el modelo User)
+        $users = User::with('role')->get();
+        return response()->json($users);
+    }
+
+    public function getEvaluadores()
+    {
+        $evaluadores = User::with('role')->where('role_id', 2)->get();
+        return response()->json($evaluadores);
+    }
+
+
 
 }

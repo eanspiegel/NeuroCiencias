@@ -19,6 +19,8 @@ class PatientController extends Controller
         // Return the patients as a JSON response
         return response()->json($patients);
     }
+
+
     public function show($id)
 {
     $patient = Patient::find($id);
@@ -33,15 +35,13 @@ class PatientController extends Controller
     public function store(Request $request)
     {
         dump ($request->all());
-        // Validate the incoming request data
-                //agregar sexo del paciente 
-                //correo de paciente con observaciones- poner el evaluador 
-                // las pruebas al siguiente dia
+            
         $request->validate([
+            'code' => 'required|string|max:20|unique:patients,code',
             'name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
-            'age' => 'required|integer',
-            'age_type_id' => 'required|integer',
+            'sex' => 'required|string|max:10|in:Masculino,Femenino', // solo permite Masculino o Femenino
+            'birth_date' => 'required|date',
             'created_by' => 'required|integer',
         ]);
 
@@ -54,19 +54,62 @@ class PatientController extends Controller
 
     public function update(Request $request, $id)
 {
+    //el codigo puede ser el mismo o uno nuevo, pero no puede ser el mismo que otro paciente
     $request->validate([
+        'code' => 'sometimes|required|string|max:20|unique:patients,code,' . $id,
         'name' => 'required|string|max:255',
         'last_name' => 'required|string|max:255',
-        'age' => 'required|integer',
-        'age_type_id' => 'required|integer',
+        'birth_date' => 'required|date',
+        'sex' => 'required|string|max:10|in:Masculino,Femenino',
+        'created_by' => 'required|integer',
     ]);
 
     $patient = Patient::findOrFail($id);
 
-    $patient->update($request->only(['name', 'last_name', 'age', 'age_type_id']));
+    $patient->update($request->only(['name', 'last_name', 'birth_date', 'sex', 'created_by']));
 
     return response()->json($patient);
 }
+
+
+    //funcion para ver todos los pacientes por su creador
+    public function getPatientsByCreator($creatorId)
+    {
+        // Fetch patients created by the specified user
+        $patients = Patient::where('created_by', $creatorId)->get();
+
+        // Return the patients as a JSON response
+        return response()->json($patients);
+    }
+
+    //funcion para accinar a un paciente por su edad un tipo de test, mapeado birth_d
+
+    public function testspatients($patientId)
+    {
+        // Fetch the patient by ID
+        $patient = Patient::find($patientId);
+        
+        if (!$patient) {
+            return response()->json(['message' => 'Patient not found'], 404);
+        }
+
+        // Calculate the age of the patient
+        $age = now()->diffInYears($patient->birth_date);
+
+        // Logic to assign a test type based on age
+        // This is a placeholder; you would implement your own logic here
+        // si tiene menos de 18 años, asignar SCQ y PID DSM 5
+        if ($age < 18) {
+            $testType = ['SCQ', 'PID DSM 5'];
+        } elseif ($age < 65) {
+            $testType = ['COHEN'];
+        } else {
+            $testType = ['Vineland 3'];
+        }
+
+        // Return the assigned test type as a JSON response
+        return response()->json(['test_type' => $testType]);
+    }
 
 
 

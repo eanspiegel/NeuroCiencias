@@ -4,6 +4,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserRoleController;
 use App\Http\Controllers\TestTypesController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\TestController;
+
 
 use Illuminate\Support\Facades\Route;
 
@@ -14,11 +16,21 @@ Route::group(['prefix' => 'auth'], function () {
     Route::get('refresh', [AuthController::class, 'refresh']);
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('/roles', [UserRoleController::class, 'index']);
-    Route::get('/test-types', [TestTypesController::class, 'index']);
+    
 
     //Routes for patients
     Route::get('/getpatients', [PatientController::class, 'index']);
-    Route::post('/createpatients', [PatientController::class, 'store']);
-    Route::get('/patients/{id}', [PatientController::class, 'show']);
-    Route::put('/patients/{id}', [PatientController::class, 'update']);
+    Route::post('/createpatients', [PatientController::class, 'store']); // crear 
+    Route::get('/patients/{id}', [PatientController::class, 'show']); // ver un paciente
+    Route::put('/patients/{id}', [PatientController::class, 'update']); //actualizar
+    Route::get('/patientsby/{creatorId}', [PatientController::class, 'getPatientsByCreator']); //get de los pacieentes de un especialista
+    Route::get('/testpatients/{patientId}', [PatientController::class, 'testspatients']); // get de los test de un paciente
+
+    // Routes for tests
+    Route::get('/tests', [TestController::class, 'index']);
+    
+
+    // Routes for test types
+    Route::get('/test-types', [TestTypesController::class, 'index']);
+    
 }); 
