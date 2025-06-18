@@ -24,12 +24,18 @@ Route::group(['prefix' => 'auth'], function () {
     Route::get('/patients/{id}', [PatientController::class, 'show']); // ver un paciente
     Route::put('/patients/{id}', [PatientController::class, 'update']); //actualizar
     Route::get('/patientsby/{creatorId}', [PatientController::class, 'getPatientsByCreator']); //get de los pacieentes de un especialista
-    Route::get('/testpatients/{patientId}', [PatientController::class, 'testspatients']); // get de los test de un paciente
+
 
 
     // Routes for tests
     Route::get('/tests', [TestController::class, 'index']);
     Route::post('/posttests ', [TestController::class, 'puntuacion']); // agregar puntuacion de un test
+    Route::get('/getalltests', [TestController::class, 'getAllTests']); // get de todos los test
+    Route::get('/tests/{id}', [TestController::class, 'getTestById']); // get de un test por id
+    Route::get('/testpatients/{patientId}', [TestController::class, 'getTestsByPatientId']); // get de los test de un paciente por id
+
+
+
 
     // Routes for test types
     Route::get('/test-types', [TestTypesController::class, 'index']);

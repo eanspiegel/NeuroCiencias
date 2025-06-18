@@ -34,8 +34,7 @@ class PatientController extends Controller
     //funcion para crear un paciente
     public function store(Request $request)
     {
-        dump ($request->all());
-            
+                   
         $request->validate([
             'code' => 'required|string|max:20|unique:patients,code',
             'name' => 'required|string|max:255',
