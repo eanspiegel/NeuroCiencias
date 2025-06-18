@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Test;
-use App\Models\Patient;
+
 
 class TestController extends Controller
 {
@@ -14,8 +14,24 @@ class TestController extends Controller
         return response()->json(['message' => 'Lista de tests']);
     }
 
-    // Ver los tests de un paciente específico por su ID, segun su edad se le asigna un test en la función 
     
+    
+    //funcion para agregar la puntuacion del test de un paciente
+    public function puntuacion(Request $request)
+    {
+        dump ($request->all());
+        
+        $request->validate([
+            'patient_id' => 'required|exists:patients,id',
+            'test_type_id' => 'required|exists:test_types,id',
+            'evaluator_id' => 'required|exists:users,id',
+            'total_score' => 'required|numeric'
+        ]);
+
+        $test = Test::create($request->all());
+
+        return response()->json($test, 201);
+    }
 
 
 }

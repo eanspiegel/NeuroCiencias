@@ -143,6 +143,11 @@ class AuthController extends Controller implements HasMiddleware
         return response()->json($evaluadores);
     }
 
-
+    public function index()
+    {
+        // Trae todos los usuarios con su rol (si tienes la relación en el modelo User)
+        $users = User::with('role')->get();
+        return response()->json($users);
+    }
 
 }
