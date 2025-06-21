@@ -12,7 +12,7 @@ class Patient extends Model
 
     protected $table = 'patients';
     protected $primaryKey = 'id';
-    protected $fillable = ['id', 'code', 'name', 'last_name', 'birth_date', 'sex', 'created_by'];
+    protected $fillable = ['id', 'code', 'name', 'last_name', 'institution', 'birth_date', 'sex', 'created_by'];
 
     public function creator()
     {

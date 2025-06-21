@@ -11,6 +11,7 @@ return new class extends Migration {
             $table->string('code', 20)->unique();
             $table->string('name', 50);
             $table->string('last_name', 50);
+            $table->string('institution', 100);
             $table->date('birth_date');
             $table->string('sex', 10);
             $table->foreignId('created_by')->constrained('users');

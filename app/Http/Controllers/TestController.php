@@ -43,6 +43,24 @@ class TestController extends Controller
         return response()->json($test, 201);
     }
 
+    //Update de la funcion puntuacion
+    public function updatePuntuacion(Request $request, $id)
+    {
+        $test = Test::find($id);
+
+        if (!$test) {
+            return response()->json(['message' => 'Test not found'], 404);
+        }
+
+        $request->validate([
+            'total_score' => 'required|numeric'
+        ]);
+
+        $test->update($request->all());
+
+        return response()->json($test);
+    }
+
     //get de todos los test 2 XDDDDDD
     public function getAllTests()
     {

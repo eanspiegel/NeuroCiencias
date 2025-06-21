@@ -29,6 +29,7 @@ class UsersTableSeeder extends Seeder
                 'user_password' => Hash::make('evaluador'),
                 'role_id' => 2, // Asegúrate de que el rol con ID 2 exista
             ],
+           
         ]);
     }
 }

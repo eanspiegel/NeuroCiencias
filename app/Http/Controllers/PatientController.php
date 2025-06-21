@@ -34,12 +34,13 @@ class PatientController extends Controller
     //funcion para crear un paciente
     public function store(Request $request)
     {
-                   
+        // EL CODIGO DEBE TENER 8 CARACTERES 
         $request->validate([
-            'code' => 'required|string|max:20|unique:patients,code',
+            'code' => 'required|string|size:8|unique:patients,code',
             'name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'sex' => 'required|string|max:10|in:Masculino,Femenino', // solo permite Masculino o Femenino
+            'institution' => 'required|string|max:255',
             'birth_date' => 'required|date',
             'created_by' => 'required|integer',
         ]);
@@ -55,9 +56,10 @@ class PatientController extends Controller
 {
     //el codigo puede ser el mismo o uno nuevo, pero no puede ser el mismo que otro paciente
     $request->validate([
-        'code' => 'sometimes|required|string|max:20|unique:patients,code,' . $id,
+        'code' => 'sometimes|required|string|size:8|unique:patients,code,' . $id,
         'name' => 'required|string|max:255',
         'last_name' => 'required|string|max:255',
+        'institution' => 'required|string|max:255',
         'birth_date' => 'required|date',
         'sex' => 'required|string|max:10|in:Masculino,Femenino',
         'created_by' => 'required|integer',
@@ -65,7 +67,7 @@ class PatientController extends Controller
 
     $patient = Patient::findOrFail($id);
 
-    $patient->update($request->only(['name', 'last_name', 'birth_date', 'sex', 'created_by']));
+    $patient->update($request->only(['name', 'last_name', 'institution', 'birth_date', 'sex', 'created_by']));
 
     return response()->json($patient);
 }
