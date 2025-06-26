@@ -33,15 +33,34 @@ class AuthController extends Controller implements HasMiddleware
      */
     public function register(Request $request)
     {
-       
-        $validator = \Validator::make($request->all(), [
-            'username'      => 'required|string|max:255|unique:users,username',
-            'name'          => 'required|string|max:255',
-            'last_name'     => 'required|string|max:255',
-            'email'         => 'required|email|unique:users,email',
-            'user_password' => 'required|string|min:6',
-            'role_id'       => 'required|integer|exists:user_roles,id',
-        ]);
+        $validator = \Validator::make(
+            $request->all(),
+            [
+                'username'      => 'required|string|max:255|unique:users,username',
+                'name'          => 'required|string|max:255',
+                'last_name'     => 'required|string|max:255',
+                'email'         => 'required|email|unique:users,email',
+                'phone'         => 'nullable|integer|max:15',
+                'user_password' => 'required|string|min:6',
+                'role_id'       => 'required|integer|exists:user_roles,id',
+            ],
+            [
+                'username.required'      => 'El nombre de usuario es obligatorio.',
+                'username.unique'        => 'El nombre de usuario ya está en uso.',
+                'name.required'          => 'El nombre es obligatorio.',
+                'last_name.required'     => 'El apellido es obligatorio.',
+                'email.required'         => 'El correo electrónico es obligatorio.',
+                'email.email'            => 'El correo electrónico no es válido.',
+                'email.unique'           => 'El correo electrónico ya está registrado.',
+                'phone.integer'         => 'El número de teléfono debe ser un número entero.',
+                'phone.max'             => 'El número de teléfono no puede tener más de 15 dígitos.',
+                'user_password.required' => 'La contraseña es obligatoria.',
+                'user_password.min'      => 'La contraseña debe tener al menos 6 caracteres.',
+                'role_id.required'       => 'El rol es obligatorio.',
+                'role_id.integer'        => 'El rol debe ser un número entero.',
+                'role_id.exists'         => 'El rol seleccionado no es válido.',
+            ]
+        );
 
         if ($validator->fails()) {
             return response()->json($validator->errors(), 422);
@@ -52,12 +71,14 @@ class AuthController extends Controller implements HasMiddleware
             'name'          => $request->name,
             'last_name'     => $request->last_name,
             'email'         => $request->email,
+            'phone'         => $request->phone,
             'user_password' => bcrypt($request->user_password),
             'role_id'       => $request->role_id,
         ])->load('role');
 
         return response()->json($user, 201);
     }
+
 
     /**
      * Get a JWT via given credentials.
@@ -69,7 +90,7 @@ class AuthController extends Controller implements HasMiddleware
         $credentials = request(['username', 'user_password']);
 
         if (! $token = auth($this->guard)->attempt(['username' => $credentials['username'], 'password' => $credentials['user_password']])) {
-            return response()->json(['error' => 'Invalid credentials'], 401);
+            return response()->json(['error' => 'Usuario o Contraseña incorrectos'], 401);
         }
 
         return $this->respondWithToken($token);

@@ -12,7 +12,7 @@ return new class extends Migration {
             $table->string('name', 50);
             $table->string('last_name', 50);
             $table->string('email', 100)->unique();
-            $table->string('phone', 15)->nullable();
+            $table->integer('phone')->nullable();
             $table->text('user_password');
             $table->foreignId('role_id')->constrained('user_roles');
             $table->timestamp('created_at')->useCurrent();

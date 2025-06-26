@@ -39,11 +39,25 @@ class PatientController extends Controller
             'code' => 'required|string|size:8|unique:patients,code',
             'name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
-            'sex' => 'required|string|max:10|in:Masculino,Femenino', // solo permite Masculino o Femenino
+            'sex' => 'required|string|max:10|in:Masculino,Femenino',
             'institution' => 'required|string|max:255',
             'birth_date' => 'required|date',
             'created_by' => 'required|integer',
+        ], [
+            'code.required' => 'El código es obligatorio.',
+            'code.size' => 'El código debe tener exactamente 8 caracteres.',
+            'code.unique' => 'El código ya está en uso por otro paciente.',
+            'name.required' => 'El nombre es obligatorio.',
+            'last_name.required' => 'El apellido es obligatorio.',
+            'sex.required' => 'El sexo es obligatorio.',
+            'sex.in' => 'El sexo debe ser Masculino o Femenino.',
+            'institution.required' => 'La institución es obligatoria.',
+            'birth_date.required' => 'La fecha de nacimiento es obligatoria.',
+            'birth_date.date' => 'La fecha de nacimiento debe ser una fecha válida.',
+            'created_by.required' => 'El campo "creado por" es obligatorio.',
+            'created_by.integer' => 'El campo "creado por" debe ser un número entero.',
         ]);
+
 
         // Create a new patient using the validated data
         $patient = Patient::create($request->all());
@@ -53,24 +67,38 @@ class PatientController extends Controller
     }
 
     public function update(Request $request, $id)
-{
-    //el codigo puede ser el mismo o uno nuevo, pero no puede ser el mismo que otro paciente
-    $request->validate([
-        'code' => 'sometimes|required|string|size:8|unique:patients,code,' . $id,
-        'name' => 'required|string|max:255',
-        'last_name' => 'required|string|max:255',
-        'institution' => 'required|string|max:255',
-        'birth_date' => 'required|date',
-        'sex' => 'required|string|max:10|in:Masculino,Femenino',
-        'created_by' => 'required|integer',
-    ]);
+    {
+        //el codigo puede ser el mismo o uno nuevo, pero no puede ser el mismo que otro paciente
+        $request->validate([
+            'code' => 'sometimes|required|string|size:8|unique:patients,code,' . $id,
+            'name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'institution' => 'required|string|max:255',
+            'birth_date' => 'required|date',
+            'sex' => 'required|string|max:10|in:Masculino,Femenino',
+            'created_by' => 'required|integer',
+        ], [
+            'code.required' => 'El código es obligatorio.',
+            'code.size' => 'El código debe tener exactamente 8 caracteres.',
+            'code.unique' => 'El código ya está en uso por otro paciente.',
+            'name.required' => 'El nombre es obligatorio.',
+            'last_name.required' => 'El apellido es obligatorio.',
+            'institution.required' => 'La institución es obligatoria.',
+            'birth_date.required' => 'La fecha de nacimiento es obligatoria.',
+            'birth_date.date' => 'La fecha de nacimiento debe ser una fecha válida.',
+            'sex.required' => 'El sexo es obligatorio.',
+            'sex.in' => 'El sexo debe ser Masculino o Femenino.',
+            'created_by.required' => 'El campo "creado por" es obligatorio.',
+            'created_by.integer' => 'El campo "creado por" debe ser un número entero.',
+        ]);
 
-    $patient = Patient::findOrFail($id);
 
-    $patient->update($request->only(['name', 'last_name', 'institution', 'birth_date', 'sex', 'created_by']));
+        $patient = Patient::findOrFail($id);
 
-    return response()->json($patient);
-}
+        $patient->update($request->only(['name', 'last_name', 'institution', 'birth_date', 'sex', 'created_by']));
+
+        return response()->json($patient);
+    }
 
 
     //funcion para ver todos los pacientes por su creador
@@ -91,7 +119,7 @@ class PatientController extends Controller
         $patient = Patient::find($patientId);
         
         if (!$patient) {
-            return response()->json(['message' => 'Patient not found'], 404);
+            return response()->json(['message' => 'Paciente no encontrado'], 404);
         }
 
         // Calculate the age of the patient
