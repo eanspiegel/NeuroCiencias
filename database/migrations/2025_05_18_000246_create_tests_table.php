@@ -11,6 +11,7 @@ return new class extends Migration {
             $table->foreignId('test_type_id')->constrained('test_types');
             $table->foreignId('evaluator_id')->constrained('users');
             $table->integer('total_score')->nullable();
+            $table->string('resultado')->nullable();
             $table->timestamp('created_at')->useCurrent();
             $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
         });
