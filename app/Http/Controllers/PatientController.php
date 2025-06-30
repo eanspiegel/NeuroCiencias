@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 // Import the Patient model
 use App\Models\Patient;
+use Carbon\Carbon;
 
 class PatientController extends Controller
 {
@@ -113,40 +114,74 @@ class PatientController extends Controller
 
     //funcion para accinar a un paciente por su edad un tipo de test, mapeado birth_d
 
-    public function testspatients($patientId)
-    {
-        // Fetch the patient by ID
-        $patient = Patient::find($patientId);
-        
-        if (!$patient) {
-            return response()->json(['message' => 'Paciente no encontrado'], 404);
-        }
+public function testspatients($patientId)
+{
+    $patient = Patient::find($patientId);
 
-        // Calculate the age of the patient
-        $age = now()->diffInYears($patient->birth_date);
+    if (!$patient) {
+        return response()->json(['message' => 'Paciente no encontrado'], 404);
+    }
 
-        // Logic to assign a test type based on age
-        // This is a placeholder; you would implement your own logic here
-        // si tiene menos de 18 años, asignar SCQ y PID DSM 5
-        if ($age < 18) {
-            $testType = ['SCQ', 'PID DSM 5'];
-        } elseif ($age < 65) {
-            $testType = ['COHEN'];
-        } else {
-            $testType = ['Vineland 3'];
-        }
+    // Parseamos la fecha de nacimiento correctamente
+    $birthDate = Carbon::parse($patient->birth_date);
+    $now = Carbon::now('America/Guayaquil');
 
-        // Return the assigned test type as a JSON response
-        return response()->json(['test_type' => $testType]);
+    // Aseguramos que la fecha de nacimiento es pasada
+    if ($birthDate->greaterThan($now)) {
+        return response()->json(['message' => 'Fecha de nacimiento en el futuro'], 400);
+    }
+
+    // Calcular edad correctamente
+    $ageYears = $birthDate->diffInYears($now);
+    $ageMonths = $birthDate->diffInMonths($now);
+
+    
+
+        // Inicializamos arreglo de test
+    $testType = [ 'Vineland 3' ];
+
+    // Condiciones acumulativas
+    if ($ageMonths <= 66) {
+        $testType[] = 'ASQ 66';
+    }
+    if ($ageYears >= 3) {
+        $testType[] = 'AUDIOLOGÍA';
+        $testType[] = 'OPTOMETRÍA';
+    }
+    if ($ageYears >= 4) {
+        $testType[] = 'SCQ';
+    }
+
+    if ($ageYears >= 6) {
+        $testType[] = 'TONI';
+        $testType[] = 'CBCL';
+    }
+    if ($ageYears >=13){
+        $testType[] = 'SCL-90-R';
+    }
+    if ($ageYears >=17){
+        $testType[] = 'DAST';
+    }
+    if ($ageYears >=18){
+        $testType[] = 'AUDIT';
+        $testType[] = 'PID';
+        $testType[] = 'COHEN';
+        $testType[] = 'FAB';
+        $testType[] = 'MOCA';
+
     }
 
 
-    
-   
+    // Si no se asignó ningún test, usar Vineland 3
+    if (empty($testType)) {
+        $testType[] = 'No se asignó ningún test a este paciente, verifique la edad.';
+    }
 
+    return response()->json([
+        'test_type' => $testType,
+        'edad' => "$ageYears años, $ageMonths meses"
+    ]);
+}
 
-    
-    
-   
 
 }
