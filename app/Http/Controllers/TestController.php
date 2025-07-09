@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Test;
+use App\Models\TestType;
+use App\Models\Patient;
 use Carbon\Carbon;
 
 
@@ -112,7 +114,7 @@ class TestController extends Controller
     private function assignResult($testTypeId, $patientId, $puntaje1, $puntaje2 = null, $puntaje3 = null, $puntaje4 = null, $puntaje5 = null)
         {
             // asignar el paciente
-            $patient = \App\Models\Patient::find($patientId);
+            $patient = Patient::find($patientId);
             $birthDate = Carbon::parse($patient->birth_date);
             $now = Carbon::now('America/Guayaquil');
             
@@ -289,54 +291,40 @@ class TestController extends Controller
                     ];
 
                 
-                    if ($ageMonths < 3) {
-                        $grupoEdad = '2';
-                    } elseif ($ageMonths >= 3 && $ageMonths < 5) {
-                        $grupoEdad = '4';
-                    } elseif ($ageMonths >= 5 && $ageMonths < 7) {
-                        $grupoEdad = '6';
-                    } elseif ($ageMonths >= 7 && $ageMonths < 9) {
-                        $grupoEdad = '8';
-                    } elseif ($ageMonths >= 9 && $ageMonths < 10) {  
-                        $grupoEdad = '9';
-                    } elseif ($ageMonths >= 10 && $ageMonths < 11) {
-                        $grupoEdad = '10';
-                    } elseif ($ageMonths >= 11 && $ageMonths < 13) {
-                        $grupoEdad = '12';
-                    } elseif ($ageMonths >= 13 && $ageMonths < 15) {
-                        $grupoEdad = '14';
-                    } elseif ($ageMonths >= 15 && $ageMonths < 17) {
-                        $grupoEdad = '16';
-                    } elseif ($ageMonths >= 17 && $ageMonths < 19) {
-                        $grupoEdad = '18';
-                    } elseif ($ageMonths >= 19 && $ageMonths < 21) {
-                        $grupoEdad = '20';
-                    } elseif ($ageMonths >= 21 && $ageMonths < 23) {
-                        $grupoEdad = '22';
-                    } elseif ($ageMonths >= 23 && $ageMonths < 26) {
-                        $grupoEdad = '24';
-                    } elseif ($ageMonths >= 26 && $ageMonths < 29) {
-                        $grupoEdad = '27';
-                    } elseif ($ageMonths >= 29 && $ageMonths < 32) {
-                        $grupoEdad = '30';
-                    } elseif ($ageMonths >= 32 && $ageMonths < 35) {
-                        $grupoEdad = '33';
-                    } elseif ($ageMonths >= 35 && $ageMonths < 39) {
-                        //nodias
-                        $grupoEdad = '36';
-                    } elseif ($ageMonths >= 39 && $ageMonths < 45) {
-                        //nodias
-                        $grupoEdad = '42';
-                    } elseif ($ageMonths >= 45 && $ageMonths < 51) {
-                        //nodias
-                        $grupoEdad = '48';
-                    } elseif($ageMonths >= 51 && $ageMonths < 57) {
-                        // nodias
-                        $grupoEdad = '54';
-                    } elseif ($ageMonths >= 57 && $ageMonths <= 66) {
-                        // nodias
-                        $grupoEdad = '60';
-                    } else {
+                    // Determinar el grupo de edad en meses para ASQ usando buenas prácticas
+                    $grupoEdad = null;
+                    $edades = [
+                        ['min' => 0,   'max' => 2,   'grupo' => '2'],
+                        ['min' => 3,   'max' => 4,   'grupo' => '4'],
+                        ['min' => 5,   'max' => 6,   'grupo' => '6'],
+                        ['min' => 7,   'max' => 8,   'grupo' => '8'],
+                        ['min' => 9,   'max' => 9,   'grupo' => '9'],
+                        ['min' => 10,  'max' => 10,  'grupo' => '10'],
+                        ['min' => 11,  'max' => 12,  'grupo' => '12'],
+                        ['min' => 13,  'max' => 14,  'grupo' => '14'],
+                        ['min' => 15,  'max' => 16,  'grupo' => '16'],
+                        ['min' => 17,  'max' => 18,  'grupo' => '18'],
+                        ['min' => 19,  'max' => 20,  'grupo' => '20'],
+                        ['min' => 21,  'max' => 22,  'grupo' => '22'],
+                        ['min' => 23,  'max' => 25,  'grupo' => '24'],
+                        ['min' => 26,  'max' => 28,  'grupo' => '27'],
+                        ['min' => 29,  'max' => 31,  'grupo' => '30'],
+                        ['min' => 32,  'max' => 34,  'grupo' => '33'],
+                        ['min' => 35,  'max' => 38,  'grupo' => '36'],
+                        ['min' => 39,  'max' => 44,  'grupo' => '42'],
+                        ['min' => 45,  'max' => 50,  'grupo' => '48'],
+                        ['min' => 51,  'max' => 56,  'grupo' => '54'],
+                        ['min' => 57,  'max' => 66,  'grupo' => '60'],
+                    ];
+
+                    foreach ($edades as $edad) {
+                        if ($ageMonths >= $edad['min'] && $ageMonths <= $edad['max']) {
+                            $grupoEdad = $edad['grupo'];
+                            break;
+                        }
+                    }
+
+                    if (!$grupoEdad) {
                         return 'Edad fuera de rango para ASQ, hubo un error al asignar este test.';
                     }
 
@@ -495,6 +483,236 @@ class TestController extends Controller
                 ];
             }
         }
+
+        //funcion de prueba para el resultado de vineland 3
+        public function vineland3Test(Request $request)
+        {
+            $validatedData = $request->validate([
+                'patient_id' => 'required|exists:patients,id',
+                'test_type_id' => 'required|exists:test_types,id',
+                'evaluator_id' => 'required|exists:users,id',
+                'puntaje1' => 'required|numeric|min:0', // Comportamiento Adaptativo (ABC)
+                'puntaje2' => 'nullable|numeric|min:0', // Comunicación
+                'puntaje3' => 'nullable|numeric|min:0', // Habilidades para la Vida
+                'puntaje4' => 'nullable|numeric|min:0', // Socialización
+                'puntaje5' => 'nullable|numeric|min:0', // Habilidades Motoras (opcional)
+            ]);
+
+            // Obtener la edad del paciente
+            $patient = Patient::find($validatedData['patient_id']);
+            $birthDate = Carbon::parse($patient->birth_date);
+            $now = Carbon::now('America/Guayaquil');
+
+            // Calcular edad en años y meses
+            $totalMeses = $birthDate->diffInMonths($now);
+            $edad = intdiv($totalMeses, 12);
+            $meses = $totalMeses % 12;
+
+            // Buscar el intervalo correspondiente
+            $baremos = [
+                '0:0-0:11' => [0, 11],
+                '1:0-1:11' => [12, 23],
+                '2:0-2:11' => [24, 35],
+                '3:0-3:3' => [36, 39],
+                '3:4-3:7' => [40, 43],
+                '3:8-3:11' => [44, 47],
+                '4:0-4:5' => [48, 53],
+                '4:6-4:11' => [54, 59],
+                '5:0-5:5' => [60, 65],
+                '5:6-5:11' => [66, 71],
+                '6:0–6:5' => [72, 77],
+                '6:6–6:11' => [78, 83],
+                '7:0–7:5' => [84, 89],
+                '7:6–7:11' => [90, 95],
+                '8:0–8:5' => [96, 101],
+                '8:6–8:11' => [102, 107],
+                '9:0–9:5' => [108, 113],
+                '9:6–9:11' => [114, 119],
+                '10:0–10:11' => [120, 131],
+                '11:0–11:11' => [132, 143],
+                '12:0–12:11' => [144, 155],
+                '13:0–13:11' => [156, 167],
+                '14:0–14:11' => [168, 179],
+                '15:0–15:11' => [180, 191],
+                '16:0–16:11' => [192, 203],
+                '17:0–18:11' => [204, 227],
+                '19:0-20:11' => [228, 251],
+                '21:0-49:11' => [252, 599],
+                '50:0-69:11' => [600, 839],
+                '70:0-90+' => [840, 1080],
+            ];
+
+            $baremosSubdominio = [
+                // 0 años (0-11 meses)
+                '0:0-0:0:30' => [0, 0.5],  // 0-0.5 meses
+                '0:1:0–0:1:30' => [1, 1.5],
+                '0:2:0–0:2:30' => [2, 2.5],
+                '0:3:0–0:3:30' => [3, 3.5],
+                '0:4:0–0:4:30' => [4, 4.5],
+                '0:5:0–0:5:30' => [5, 5.5],
+                '0:6:0–0:6:30' => [6, 6.5],
+                '0:7:0–0:7:30' => [7, 7.5],
+                '0:8:0–0:8:30' => [8, 8.5],
+                '0:9:0–0:9:30' => [9, 9.5],
+                '0:10:0–0:10:30' => [10, 10.5],
+                '0:11:0–0:11:30' => [11, 11.5],
+
+                // 1 año (12-23 meses)
+                '1:0:0–1:0:30' => [12, 12.5],
+                '1:1:0–1:1:30' => [13, 13.5],
+                '1:2:0–1:2:30' => [14, 14.5],
+                '1:3:0–1:3:30' => [15, 15.5],
+                '1:4:0–1:4:30' => [16, 16.5],
+                '1:5:0–1:5:30' => [17, 17.5],
+                '1:6:0–1:6:30' => [18, 18.5],
+                '1:7:0–1:7:30' => [19, 19.5],
+                '1:8:0–1:8:30' => [20, 20.5],
+                '1:9:0–1:9:30' => [21, 21.5],
+                '1:10:0–1:10:30' => [22, 22.5],
+                '1:11:0–1:11:30' => [23, 23.5],
+
+                // 2 años (24-35 meses)
+                '2:0:0–2:1:30' => [24, 25.5],
+                '2:2:0–2:3:30' => [26, 27.5],
+                '2:4:0–2:5:30' => [28, 29.5],
+                '2:6:0–2:7:30' => [30, 31.5],
+                '2:8:0–2:9:30' => [32, 33.5],
+                '2:10:0–2:11:30' => [34, 35.5],
+
+                // 3 años (36-47 meses)
+                '3:0–3:1' => [36, 37.999], 
+                '3:2–3:3' => [38, 39.999],
+                '3:4–3:5' => [40, 41.999],
+                '3:6–3:7' => [42, 43.999],
+                '3:8–3:9' => [44, 45.999],
+                '3:10–3:11' => [46, 47.999],
+
+                // 4 años (48-59 meses)
+                '4:0–4:1' => [48, 49.999],
+                '4:2–4:3' => [50, 51.999],
+                '4:4–4:5' => [52, 53.999],
+                '4:6–4:7' => [54, 55.999],
+                '4:8–4:9' => [56, 57.999],
+                '4:10–4:11' => [58, 59.999],
+
+                // 5 años (60-71 meses)
+                '5:0-5:2' => [60, 62.999],
+                '5:3–5:5' => [63, 65.999],
+                '5:6–5:8' => [66, 68.999],
+                '5:9–5:11' => [69, 71.999],
+
+                // 6 años (72-83 meses)
+                '6:0-6:2' => [72, 74.999],
+                '6:3–6:5' => [75, 77.999],
+                '6:6–6:8' => [78, 80.999],
+                '6:9–6:11' => [81, 83.999],
+
+                // 7 años (84-95 meses)
+                '7:0–7:2' => [84, 86.999],
+                '7:3–7:5' => [87, 89.999],
+                '7:6–7:8' => [90, 92.999],
+                '7:9–7:11' => [93, 95.999],
+
+                // 8 años (96-107 meses)
+                '8:0–8:2' => [96, 98.999],
+                '8:3–8:5' => [99, 101.999],
+                '8:6–8:8' => [102, 104.999],
+                '8:9–8:11' => [105, 107.999],
+
+                // 9 años (108-119 meses)
+                '9:0–9:3' => [108, 111.999], // 9 años y 0 meses hasta 9 años, 3 meses y 30 días
+                '9:4–9:7' => [112, 115.999],
+                '9:8–9:11' => [116, 119.999],
+            
+                // 10 años (120-131 meses)
+                '10:0–10:3' => [120, 123.999],
+                '10:4–10:7' => [124, 127.999],
+                '10:8–10:11' => [128, 131.999],
+
+                // 11 años (132-143 meses)
+                '11:0–11:3' => [132, 135.999],
+                '11:4–11:7' => [136, 139.999],
+                '11:8–11:11' => [140, 143.999],
+
+                // 12 años (144-155 meses)
+                '12:0–12:5' => [144, 149.999],
+                '12:6–12:11' => [150, 155.999],
+
+                // 13 años (156-167 meses)
+                '13:0–13:5' => [156, 161.999],
+                '13:6–13:11' => [162, 167.999],
+
+                // 14 años (168-179 meses)
+                '14:0–14:5' => [168, 173.999],
+                '14:6–14:11' => [174, 179.999],
+
+                // 15 años (180-191 meses)
+                '15:0–15:5' => [180, 185.999],
+                '15:6–15:11' => [186, 191.999],
+
+                // 16 años (192-203 meses)
+                '16:0–16:5' => [192, 197.999],
+                '16:6–16:11' => [198, 203.999],
+
+                // 17 años (204-215 meses)
+                '17:0–17:5' => [204, 209.999],
+                '17:6–17:11' => [210, 215.999],
+
+                // 18 años (216-227 meses)
+                '18:0–18:11' => [216, 227.999],
+
+                // Adultos (19+ años)
+                '19:0-19:11' => [228, 239.999],
+                '20:0-20:11' => [240, 251.999],
+                '21:0-29:11' => [252, 359.999],
+                '30:0-39:11' => [360, 479.999],
+                '40:0-40:11' => [480, 491.999],
+                '50:0-50:11' => [600, 611.999],
+                '60:0-60:11' => [720, 731.999],
+                '70:0-70:11' => [840, 851.999],
+                '80:0-80:11' => [960, 971.999],
+                '90+' => [972, 1080],
+            ];
+
+            $dominio = null;
+            foreach ($baremos as $etiqueta => [$min, $max]) {
+                if ($totalMeses >= $min && $totalMeses <= $max) {
+                    $dominio = $etiqueta;
+                    break;
+                }
+            }
+
+            if (!$dominio) {
+                return response()->json(['error' => 'Edad fuera de los rangos definidos'], 400);
+            }
+
+            $subdominio = null;
+            foreach ($baremosSubdominio as $etiqueta => [$min, $max]) {
+                if ($totalMeses >= $min && $totalMeses < $max) { // Usar "<" en lugar de "<="
+                    $subdominio = $etiqueta;
+                    break;
+                }
+            }
+
+            $validatedData['Baremos_subdominio'] = $subdominio;
+
+            // Asignar al array validado
+            $validatedData['Baremos_dominio'] = $dominio;
+
+            // Retornar el resultado
+            return response()->json([
+                'message' => 'Datos recibidos correctamente',
+                'data' => $validatedData,
+                'edad' => [
+                    'años' => $edad,
+                    'meses' => $meses,
+                ],
+            ], 200);
+        }
+
+
+
+
 
 
 
