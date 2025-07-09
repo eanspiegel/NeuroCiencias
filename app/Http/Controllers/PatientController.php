@@ -21,15 +21,28 @@ class PatientController extends Controller
         return response()->json($patients);
     }
 
-
+    // Function to get a specific patient by ID
+    //tambien mostrar los años y los meses de edad del paciente
     public function show($id)
-{
-    $patient = Patient::find($id);
-    if (!$patient) {
-        return response()->json(['message' => 'Patient not found'], 404);
+    {
+
+        $patient = Patient::find($id);
+        if (!$patient) {
+            return response()->json(['message' => 'Patient not found'], 404);
+        }
+
+        $birthDate = Carbon::parse($patient->birth_date);
+        $ageInYears = (int)$birthDate->diffInYears(Carbon::now());
+        $ageInMonths = (int)$birthDate->diffInMonths(Carbon::now());
+
+        // Nota: Años y meses del paciente
+        $patient->age = [
+            'Años' => $ageInYears,
+            'Meses' => $ageInMonths
+        ];
+
+        return response()->json($patient);
     }
-    return response()->json($patient);
-}
 
  
     //funcion para crear un paciente
@@ -114,74 +127,75 @@ class PatientController extends Controller
 
     //funcion para accinar a un paciente por su edad un tipo de test, mapeado birth_d
 
-public function testspatients($patientId)
-{
-    $patient = Patient::find($patientId);
+    public function testspatients($patientId)
+    {
+        $patient = Patient::find($patientId);
 
-    if (!$patient) {
-        return response()->json(['message' => 'Paciente no encontrado'], 404);
+        if (!$patient) {
+            return response()->json(['message' => 'Paciente no encontrado'], 404);
+        }
+
+        // Parseamos la fecha de nacimiento correctamente
+        $birthDate = Carbon::parse($patient->birth_date);
+        $now = Carbon::now('America/Guayaquil');
+
+        // Aseguramos que la fecha de nacimiento es pasada
+        if ($birthDate->greaterThan($now)) {
+            return response()->json(['message' => 'Fecha de nacimiento en el futuro'], 400);
+        }
+
+        // Calcular edad correctamente
+        $ageYears = $birthDate->diffInYears($now);
+        $ageMonths = $birthDate->diffInMonths($now);
+
+        
+
+            // Inicializamos arreglo de test
+        $testType = [ 'Vineland 3' ];
+
+        // Condiciones acumulativas
+        if ($ageMonths <= 66) {
+            $testType[] = 'ASQ 66';
+        }
+        if ($ageYears >= 3) {
+            $testType[] = 'AUDIOLOGÍA';
+            $testType[] = 'OPTOMETRÍA';
+        }
+        if ($ageYears >= 4) {
+            $testType[] = 'SCQ';
+        }
+
+        if ($ageYears >= 6) {
+            $testType[] = 'TONI';
+            $testType[] = 'CBCL';
+        }
+        if ($ageYears >=13){
+            $testType[] = 'SCL-90-R';
+        }
+        if ($ageYears >=17){
+            $testType[] = 'DAST';
+        }
+        if ($ageYears >=18){
+            $testType[] = 'AUDIT';
+            $testType[] = 'PID';
+            $testType[] = 'COHEN';
+            $testType[] = 'FAB';
+            $testType[] = 'MOCA';
+
+        }
+
+
+        // Si no se asignó ningún test, usar Vineland 3
+        if (empty($testType)) {
+            $testType[] = 'No se asignó ningún test a este paciente, verifique la edad.';
+        }
+
+        return response()->json([
+            'test_type' => $testType,
+            'edad' => "$ageYears años, $ageMonths meses"
+        ]);
     }
-
-    // Parseamos la fecha de nacimiento correctamente
-    $birthDate = Carbon::parse($patient->birth_date);
-    $now = Carbon::now('America/Guayaquil');
-
-    // Aseguramos que la fecha de nacimiento es pasada
-    if ($birthDate->greaterThan($now)) {
-        return response()->json(['message' => 'Fecha de nacimiento en el futuro'], 400);
-    }
-
-    // Calcular edad correctamente
-    $ageYears = $birthDate->diffInYears($now);
-    $ageMonths = $birthDate->diffInMonths($now);
 
     
-
-        // Inicializamos arreglo de test
-    $testType = [ 'Vineland 3' ];
-
-    // Condiciones acumulativas
-    if ($ageMonths <= 66) {
-        $testType[] = 'ASQ 66';
-    }
-    if ($ageYears >= 3) {
-        $testType[] = 'AUDIOLOGÍA';
-        $testType[] = 'OPTOMETRÍA';
-    }
-    if ($ageYears >= 4) {
-        $testType[] = 'SCQ';
-    }
-
-    if ($ageYears >= 6) {
-        $testType[] = 'TONI';
-        $testType[] = 'CBCL';
-    }
-    if ($ageYears >=13){
-        $testType[] = 'SCL-90-R';
-    }
-    if ($ageYears >=17){
-        $testType[] = 'DAST';
-    }
-    if ($ageYears >=18){
-        $testType[] = 'AUDIT';
-        $testType[] = 'PID';
-        $testType[] = 'COHEN';
-        $testType[] = 'FAB';
-        $testType[] = 'MOCA';
-
-    }
-
-
-    // Si no se asignó ningún test, usar Vineland 3
-    if (empty($testType)) {
-        $testType[] = 'No se asignó ningún test a este paciente, verifique la edad.';
-    }
-
-    return response()->json([
-        'test_type' => $testType,
-        'edad' => "$ageYears años, $ageMonths meses"
-    ]);
-}
-
 
 }
