@@ -196,17 +196,50 @@ class PatientController extends Controller
         ]);
     }
 
-    // ver los test de un paciente
-    public function getTestsByPatient($patientId)
+           // Obtener todos los test con estado de realización por paciente
+    public function getTestStatusByPatient($patientId)
     {
         $patient = Patient::find($patientId);
+
         if (!$patient) {
             return response()->json(['message' => 'Paciente no encontrado'], 404);
         }
 
-        // Obtener los tests asociados al paciente
-        $tests = $patient->tests;
+        $allTests = TestType::all();
+        $realizados = Test::where('patient_id', $patientId)->pluck('test_type_id')->toArray();
 
-        return response()->json($tests);
+        $response = $allTests->map(function ($testType) use ($realizados) {
+            return [
+                'id' => $testType->id,
+                'name' => $testType->name,
+                'description' => $testType->description,
+                'status' => in_array($testType->id, $realizados) ? 'completado' : 'Pendiente',
+            ];
+        });
+
+        return response()->json($response);
     }
+
+    public function getResultado($patientId, $testId)
+    {
+        // Buscar el test con ese ID y paciente
+        $test = Test::where('test_type_id', $testId)
+                    ->where('patient_id', $patientId)
+                    ->first();
+
+        if (!$test) {
+            return response()->json(['message' => 'Resultado no encontrado'], 404);
+        }
+
+        // Retornamos todos los puntajes y la interpretación
+        return response()->json([
+            'puntaje1' => $test->puntaje1,
+            'puntaje2' => $test->puntaje2,
+            'puntaje3' => $test->puntaje3,
+            'puntaje4' => $test->puntaje4,
+            'puntaje5' => $test->puntaje5,
+            'resultado' => $test->resultado ?? null,
+        ]);
+    }
+
 }
