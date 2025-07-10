@@ -196,6 +196,17 @@ class PatientController extends Controller
         ]);
     }
 
-    
+    // ver los test de un paciente
+    public function getTestsByPatient($patientId)
+    {
+        $patient = Patient::find($patientId);
+        if (!$patient) {
+            return response()->json(['message' => 'Paciente no encontrado'], 404);
+        }
 
+        // Obtener los tests asociados al paciente
+        $tests = $patient->tests;
+
+        return response()->json($tests);
+    }
 }

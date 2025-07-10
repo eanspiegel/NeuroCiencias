@@ -25,7 +25,7 @@ Route::group(['prefix' => 'auth'], function () {
     Route::put('/patients/{id}', [PatientController::class, 'update']); //actualizar
     Route::get('/patientsby/{creatorId}', [PatientController::class, 'getPatientsByCreator']); //get de los pacieentes de un especialista
     Route::get('/testpatients/{patientId}', [PatientController::class, 'testspatients']);  // Para ver los tipos de test que tiene un paciente
-
+    Route::get('/testsby/{patientId}', [PatientController::class, 'getTestsByPatient']);  // Para ver los tests que tiene un paciente
 
     // Routes for tests
     Route::get('/tests', [TestController::class, 'index']);
@@ -33,7 +33,7 @@ Route::group(['prefix' => 'auth'], function () {
     Route::get('/getalltests', [TestController::class, 'getAllTests']); // get de todos los test
     Route::get('/tests/{id}', [TestController::class, 'getTestById']); // get de un test por id
     Route::put('/puttests/{id}', [TestController::class, 'updatePuntuacion']); // actualizar puntuacion de un test
-    Route::post('/pruebavine', [TestController::class, 'vineland3Test']); // get de todos los tests Vineland 3
+    Route::post('/pruebavine', [TestController::class, 'vineland3Test']); // prueba vineland 3
 
 
 
