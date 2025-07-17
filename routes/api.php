@@ -34,7 +34,6 @@ Route::group(['prefix' => 'auth'], function () {
     Route::get('/getalltests', [TestController::class, 'getAllTests']); // get de todos los test
     Route::get('/tests/{id}', [TestController::class, 'getTestById']); // get de un test por id
     Route::put('/puttests/{id}', [TestController::class, 'updatePuntuacion']); // actualizar puntuacion de un test
-    Route::post('/pruebavine', [TestController::class, 'vineland3Test']); // prueba vineland 3
 
 
 

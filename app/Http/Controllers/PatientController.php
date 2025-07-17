@@ -50,6 +50,7 @@ class PatientController extends Controller
     {
         // EL CODIGO DEBE TENER 8 CARACTERES 
         $request->validate([
+            'id' => 'required|integer|unique:patients,id',
             'code' => 'required|string|size:8|unique:patients,code',
             'name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
@@ -58,6 +59,9 @@ class PatientController extends Controller
             'birth_date' => 'required|date',
             'created_by' => 'required|integer',
         ], [
+            'id.required' => 'El ID es obligatorio.',
+            'id.integer' => 'El ID debe ser un número entero.',
+            'id.unique' => 'El ID ya está en uso por otro paciente.',
             'code.required' => 'El código es obligatorio.',
             'code.size' => 'El código debe tener exactamente 8 caracteres.',
             'code.unique' => 'El código ya está en uso por otro paciente.',
