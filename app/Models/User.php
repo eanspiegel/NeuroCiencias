@@ -20,6 +20,7 @@ class User extends Authenticatable implements JWTSubject
     ];
 
     protected $hidden = ['user_password'];
+    protected $with = ['role']; // Cargar automáticamente la relación role
     public $timestamps = false;
 
     public function getAuthPasswordName()
