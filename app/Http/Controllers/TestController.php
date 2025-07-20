@@ -34,18 +34,21 @@ class TestController extends Controller
         'puntaje3' => 'nullable|numeric',
         'puntaje4' => 'nullable|numeric',
         'puntaje5' => 'nullable|numeric',
+        'puntaje6' => 'nullable|numeric',
     ]);
 
     // Asignar el resultado según tipo y puntaje
     $resultado = $this->assignResult($request->test_type_id, $request->patient_id, $request->puntaje1, 
-        $request->puntaje2, $request->puntaje3, $request->puntaje4, $request->puntaje5);
-    
+        $request->puntaje2, $request->puntaje3, $request->puntaje4, $request->puntaje5, $request->puntaje6);
+
     // Verificar si hay un error en el resultado
     if (is_string($resultado) && (
         strpos($resultado, 'Edad fuera de rango') !== false ||
         strpos($resultado, 'Tipo de test no encontrado') !== false ||
         strpos($resultado, 'Tipo de test no reconocido') !== false ||
-        strpos($resultado, 'hubo un error') !== false
+        strpos($resultado, 'hubo un error') !== false ||
+        strpos($resultado, 'Puntaje fuera de rango') !== false ||
+        strpos($resultado, 'Baremo no encontrado') !== false
     )) {
         return response()->json(['error' => $resultado], 400);
     }
@@ -99,7 +102,9 @@ class TestController extends Controller
             strpos($resultado, 'Edad fuera de rango') !== false ||
             strpos($resultado, 'Tipo de test no encontrado') !== false ||
             strpos($resultado, 'Tipo de test no reconocido') !== false ||
-            strpos($resultado, 'hubo un error') !== false
+            strpos($resultado, 'hubo un error') !== false ||
+            strpos($resultado, 'Puntaje fuera de rango') !== false ||
+            strpos($resultado, 'Baremo no encontrado') !== false
         )) {
             return response()->json(['error' => $resultado], 400);
         }
@@ -133,226 +138,268 @@ class TestController extends Controller
     }
     
     //dependiendo de la puntuacion del test, se le asigna un resultado
-    private function assignResult($testTypeId, $patientId, $puntaje1, $puntaje2 = null, $puntaje3 = null, $puntaje4 = null, $puntaje5 = null)
-        {
-            // asignar el paciente
-            $patient = Patient::find($patientId);
-            $birthDate = Carbon::parse($patient->birth_date);
-            $now = Carbon::now('America/Guayaquil');
+    private function assignResult($testTypeId, $patientId, $puntaje1, $puntaje2 = null, $puntaje3 = null, $puntaje4 = null, $puntaje5 = null, $puntaje6 = null)
+    {
+        // asignar el paciente
+        $patient = Patient::find($patientId);
+        $birthDate = Carbon::parse($patient->birth_date);
+        $now = Carbon::now('America/Guayaquil');
+        
+        $ageYears = $birthDate->diffInYears($now);
+        $ageMonths = $birthDate->diffInMonths($now);
+
+        // Obtener el nombre del test según el ID
+        $testType = \App\Models\TestType::find($testTypeId);
+        if (!$testType) {
+            return 'Tipo de test no encontrado';
+        }
+
+        $name = strtoupper($testType->name); // Asegúrate de que los nombres coincidan con el switch
+
+        switch ($name) {
+            case 'VINELAND 3':
+                // test id 1
+
             
-            $ageYears = $birthDate->diffInYears($now);
-            $ageMonths = $birthDate->diffInMonths($now);
-
-            // Obtener el nombre del test según el ID
-            $testType = \App\Models\TestType::find($testTypeId);
-            if (!$testType) {
-                return 'Tipo de test no encontrado';
-            }
-
-            $name = strtoupper($testType->name); // Asegúrate de que los nombres coincidan con el switch
-
-            switch ($name) {
-                case 'VINELAND 3':
-                    // test id 1
-
                 
-                    
-                case 'ASQ':
-                    $rangosPorEdad = config('tablas.baremos_asq');
-                    $edades = config('tablas.rango_edades_asq');
-                
-                    // Determinar el grupo de edad en meses para ASQ
-                    $grupoEdad = null;
-                    foreach ($edades as $edad) {
-                        if ($ageMonths >= $edad['min'] && $ageMonths <= $edad['max']) {
-                            $grupoEdad = $edad['grupo'];
-                            break;
-                        }
-                    }
-
-                    if (!$grupoEdad) {
-                        return 'Edad fuera de rango para ASQ, hubo un error al asignar este test.';
-                    }
-
-                    $rangos = $rangosPorEdad[$grupoEdad];
-
-                    $resultado[] = $this->evaluarASQ($puntaje1, $rangos['Comunicación'], 'Comunicación');
-                    $resultado[] = $this->evaluarASQ($puntaje2, $rangos['Motricidad Gruesa'], 'Motricidad Gruesa');
-                    $resultado[] = $this->evaluarASQ($puntaje3, $rangos['Motricidad Fina'], 'Motricidad Fina');
-                    $resultado[] = $this->evaluarASQ($puntaje4, $rangos['Resolución de Problemas'], 'Resolución de Problemas');
-                    $resultado[] = $this->evaluarASQ($puntaje5, $rangos['Socio-Individual'], 'Socio-Individual');
-
-                    return json_encode($resultado);
-                    
-
-                
-
-                case 'AUDIOLOGÍA':
-                    //test id 3
-                    //pendiente a reunión
-                    
-                case 'OPTIMETRÍA':
-                    //test id 4
-                    //no se hace porque está incompleto el test físico
-                case 'SCQ':
-                    //test id 5
-                    //pendiente por complejidad del test
-                case 'TONI':
-                    $rawScore = $puntaje1;
-                    
-                    // Determinar el baremo basado en la edad
-                    $baremo = null;
-                    $baremosDisponibles = config('tablas.baremos_toni_rangos');
-
-                    foreach ($baremosDisponibles as $rango => [$min, $max]) {
-                        if ($ageMonths >= $min && $ageMonths <= $max) {
-                            $baremo = $rango;
-                            break;
-                        }
-                    }
-
-                    if (!$baremo) {
-                        return 'Edad fuera de rango para TONI, hubo un error al asignar este test.';
-                    }
-
-                    $tablaBaremos = config('tablas.baremos_toni.grupo_a1');
-                    
-                    if (!isset($tablaBaremos[$baremo])) {
-                        return 'Baremo no encontrado para TONI.';
-                    }
-
-                    $ci = $tablaBaremos[$baremo][$rawScore] ?? null;
-                    
-                    if ($ci === null) {
-                        return 'Puntaje fuera de rango para el baremo TONI.';
-                    }
-
-                    $interpretacion = match (true) {
-                        $ci >= 130 => 'Muy superior',
-                        $ci >= 120 && $ci <= 129 => 'Superior',
-                        $ci >= 110 && $ci <= 119 => 'Promedio alto',
-                        $ci >= 90 && $ci <= 109 => 'Promedio',
-                        $ci >= 80 && $ci <= 89 => 'Promedio bajo',
-                        $ci >= 70 && $ci <= 79 => 'Bajo',
-                        default => 'Muy bajo',
-                    };
-
-                    return json_encode([
-                        'Baremo' => $baremo,
-                        'CI' => $ci,
-                        'Interpretación' => $interpretacion,
-                    ]);
-
-
-                    
-                case 'CBCL':
-                    //test id 7
-                case 'SCL-90-R':
-                    //test id 8
-                case 'DAST':
-                    //test id 9
-                    return match (true) {
-                        $puntaje1 == 0 => 'No hay problema. Acción sugerida: No en este momento.',
-                        $puntaje1 >= 1 && $puntaje1 <= 2 => 'Nivel Bajo. Acción sugerida: Monitoreo, re-evaluar posteriormente.',
-                        $puntaje1 >= 3 && $puntaje1 <= 5 => 'Nivel moderado. Acción sugerida: Mayor investigación.',
-                        $puntaje1 >= 6 && $puntaje1 <= 8 => 'Nivel substancial. Acción sugerida: Evaluación intensiva.',
-                        $puntaje1 >= 9 && $puntaje1 <= 10 => 'Nivel severo. Acción sugerida: Evaluación intensiva.',
-                        default => 'Puntaje fuera de rango para DAST-10.',
-                    };
-
-                case 'AUDIT':
-                    //test id 10
-                    
-                    return match (true) {
-                        $puntaje1 <= 15 => 'Se recomienda dar consejos enfocados en la reducción de consumo de riesgos',
-                        $puntaje1 <= 19 => 'Se recomienda terapia breve y un abordaje continuado',
-                        $puntaje1 >= 20 => 'Requiere una evaluación diagnóstica más amplia de la dependencia de alcohol',
-                    };
-
-                case 'PID':
-                    //test id 11
-
-                    //puntaje1 "Afecto Negativo"
-                    //puntaje2 "Desapego"
-                    //puntaje3 "Antagonismo"
-                    //puntaje4 "Disinhibición"
-                    //puntaje5 "Psicoticismo"
+            case 'ASQ':
+                $rangosPorEdad = config('tablas.baremos_asq');
+                $edades = config('tablas.rango_edades_asq');
             
-                    // <=1 Rasgos Positivos
-                    // <=2 Rasgos Normales
-                    // <=3 Rasgos Patológicos
-                    //en este caso recibo los 5 puntajes y los evalúo, debo retornar un array con los resultados de cada uno
-                    $resultados = [];
-                    $resultados['Afecto Negativo'] = match (true) {
-                        $puntaje1 <= 1 => 'Rasgos Positivos',
-                        $puntaje1 <= 2 => 'Rasgos Normales',
-                        $puntaje1 <= 3 => 'Rasgos Patológicos',     
-                    };
-                    $resultados['Desapego'] = match (true) {
-                        $puntaje2 <= 1 => 'Rasgos Positivos',
-                        $puntaje2 <= 2 => 'Rasgos Normales',
-                        $puntaje2 <= 3 => 'Rasgos Patológicos',     
-                    };
-                    $resultados['Antagonismo'] = match (true) {
-                        $puntaje3 <= 1 => 'Rasgos Positivos',
-                        $puntaje3 <= 2 => 'Rasgos Normales',
-                        $puntaje3 <= 3 => 'Rasgos Patológicos',    
-                    };
-                    $resultados['Disinhibición'] = match (true) {
-                        $puntaje4 <= 1 => 'Rasgos Positivos',
-                        $puntaje4 <= 2 => 'Rasgos Normales',
-                        $puntaje4 <= 3 => 'Rasgos Patológicos',    
-                    };
-                    $resultados['Psicoticismo'] = match (true) {
-                        $puntaje5 <= 1 => 'Rasgos Positivos',
-                        $puntaje5 <= 2 => 'Rasgos Normales',
-                        $puntaje5 <= 3 => 'Rasgos Patológicos',    
-                    };
-                    return json_encode($resultados);
+                // Determinar el grupo de edad en meses para ASQ
+                $grupoEdad = null;
+                foreach ($edades as $edad) {
+                    if ($ageMonths >= $edad['min'] && $ageMonths <= $edad['max']) {
+                        $grupoEdad = $edad['grupo'];
+                        break;
+                    }
+                }
 
+                if (!$grupoEdad) {
+                    return 'Edad fuera de rango para ASQ, hubo un error al asignar este test.';
+                }
 
-                case 'COHEN':
-                    //test id 12
-                    // <=14 Casi nunca o nunca esta estresado
-                    // <=28 De vez en cuando
-                    // <=42 A menudo
-                    // <=56 Muy a menudo
-                return match (true) {
-                    $puntaje1 <= 14 => 'Casi nunca o nunca está estresado',
-                    $puntaje1 <= 28 => 'De vez en cuando está estresado',
-                    $puntaje1 <= 42 => 'A menudo está estresado',
-                    default => 'Muy a menudo está estresado',
+                $rangos = $rangosPorEdad[$grupoEdad];
+
+                $resultado[] = $this->evaluarASQ($puntaje1, $rangos['Comunicación'], 'Comunicación');
+                $resultado[] = $this->evaluarASQ($puntaje2, $rangos['Motricidad Gruesa'], 'Motricidad Gruesa');
+                $resultado[] = $this->evaluarASQ($puntaje3, $rangos['Motricidad Fina'], 'Motricidad Fina');
+                $resultado[] = $this->evaluarASQ($puntaje4, $rangos['Resolución de Problemas'], 'Resolución de Problemas');
+                $resultado[] = $this->evaluarASQ($puntaje5, $rangos['Socio-Individual'], 'Socio-Individual');
+
+                return json_encode($resultado);
+                
+
+            
+
+            case 'AUDIOLOGÍA':
+                //test id 3
+                //pendiente a reunión
+                
+            case 'OPTIMETRÍA':
+                //test id 4
+                //formato de resultado
+                // >=1500 PRIORIDAD MAXIMA 3
+                // >=1000 PRIORIDAD MAXIMA 2
+                // >=500 PRIORIDAD MAXIMA 1
+                // >=200 RELEVANTE 2
+                // >=100 RELEVANTE 1
+                // >=30 MEDIANO RELEVANTE 3
+                // >=20 MEDIANO RELEVANTE 2
+                // >=10 MEDIANO RELEVANTE 1
+                // >=1 POCO RELEVANTE
+                // =0 SIN PROBLEMA
+                $resultados = [];
+                
+                $evaluarOptometria = function($puntaje) {
+                    if ($puntaje === null) {
+                        return 'Puntaje no proporcionado';
+                    }
+                    return match (true) {
+                        $puntaje >= 1500 => 'Prioridad Máxima 3',
+                        $puntaje >= 1000 => 'Prioridad Máxima 2',
+                        $puntaje >= 500 => 'Prioridad Máxima 1',
+                        $puntaje >= 200 => 'Relevante 2',
+                        $puntaje >= 100 => 'Relevante 1',
+                        $puntaje >= 30 => 'Mediano Relevante 3',
+                        $puntaje >= 20 => 'Mediano Relevante 2',
+                        $puntaje >= 10 => 'Mediano Relevante 1',
+                        $puntaje >= 1 => 'Poco Relevante',
+                        $puntaje == 0 => 'Sin Problemas',
+                        default => 'Puntaje fuera de rango para Optometría.',
+                    };
                 };
 
-                case 'FAB':
-                    //test id 13
-                    //Se ha establecido que una puntuación igual o menor a 11 puntos puede indicar un deterioro en la función ejecutiv
-                    
-                    return match (true) {
-                        $puntaje1 <= 11 => 'Puede indicar un deterioro en la función ejecutiva',
-                        $puntaje1 > 11 => 'Función ejecutiva adecuada',
-                    };
+                for ($i = 1; $i <= 6; $i++) {
+                    $puntajeVar = ${"puntaje$i"};
+                    $resultados["puntaje$i"] = $evaluarOptometria($puntajeVar);
+                }
 
-                    case 'MOCA':
-                    //test id 14
-                    //pendiente a reunión
-                    // <=25 Deterioro cognitivo leve
-                    // <=18 Deterioro cognitivo moderado
-                    // <=10 Deterioro cognitivo severo  
-                    return match (true) {
-                        $puntaje1 <= 10 => 'Deterioro cognitivo severo',
-                        $puntaje1 <= 18 => 'Deterioro cognitivo moderado',
-                        $puntaje1 <= 25 => 'Deterioro cognitivo leve',
-                        default => 'Función cognitiva adecuada',
-                    };
-              
-                
+                return json_encode($resultados);
                 
 
-                default:
-                    return 'Tipo de test no reconocido';
-            }
+
+
+
+            case 'SCQ':
+                //test id 5
+                //pendiente por complejidad del test
+            case 'TONI':
+                $rawScore = $puntaje1;
+                
+                // Determinar el baremo basado en la edad
+                $baremo = null;
+                $baremosDisponibles = config('tablas.baremos_toni_rangos');
+
+                foreach ($baremosDisponibles as $rango => [$min, $max]) {
+                    if ($ageMonths >= $min && $ageMonths <= $max) {
+                        $baremo = $rango;
+                        break;
+                    }
+                }
+
+                if (!$baremo) {
+                    return 'Edad fuera de rango para TONI, hubo un error al asignar este test.';
+                }
+
+                $tablaBaremos = config('tablas.baremos_toni.grupo_a1');
+                
+                if (!isset($tablaBaremos[$baremo])) {
+                    return 'Baremo no encontrado para TONI.';
+                }
+
+                $ci = $tablaBaremos[$baremo][$rawScore] ?? null;
+                
+                if ($ci === null) {
+                    return 'Puntaje fuera de rango para el baremo TONI.';
+                }
+
+                $interpretacion = match (true) {
+                    $ci >= 130 => 'Muy superior',
+                    $ci >= 120 && $ci <= 129 => 'Superior',
+                    $ci >= 110 && $ci <= 119 => 'Promedio alto',
+                    $ci >= 90 && $ci <= 109 => 'Promedio',
+                    $ci >= 80 && $ci <= 89 => 'Promedio bajo',
+                    $ci >= 70 && $ci <= 79 => 'Bajo',
+                    default => 'Muy bajo',
+                };
+
+                return json_encode([
+                    'Baremo' => $baremo,
+                    'CI' => $ci,
+                    'Interpretación' => $interpretacion,
+                ]);
+
+
+                
+            case 'CBCL':
+                //test id 7
+            case 'SCL-90-R':
+                //test id 8
+            case 'DAST':
+                //test id 9
+                return match (true) {
+                    $puntaje1 == 0 => 'No hay problema. Acción sugerida: No en este momento.',
+                    $puntaje1 >= 1 && $puntaje1 <= 2 => 'Nivel Bajo. Acción sugerida: Monitoreo, re-evaluar posteriormente.',
+                    $puntaje1 >= 3 && $puntaje1 <= 5 => 'Nivel moderado. Acción sugerida: Mayor investigación.',
+                    $puntaje1 >= 6 && $puntaje1 <= 8 => 'Nivel substancial. Acción sugerida: Evaluación intensiva.',
+                    $puntaje1 >= 9 && $puntaje1 <= 10 => 'Nivel severo. Acción sugerida: Evaluación intensiva.',
+                    default => 'Puntaje fuera de rango para DAST-10.',
+                };
+
+            case 'AUDIT':
+                //test id 10
+                
+                return match (true) {
+                    $puntaje1 <= 15 => 'Se recomienda dar consejos enfocados en la reducción de consumo de riesgos',
+                    $puntaje1 <= 19 => 'Se recomienda terapia breve y un abordaje continuado',
+                    $puntaje1 >= 20 => 'Requiere una evaluación diagnóstica más amplia de la dependencia de alcohol',
+                };
+
+            case 'PID':
+                //test id 11
+
+                //puntaje1 "Afecto Negativo"
+                //puntaje2 "Desapego"
+                //puntaje3 "Antagonismo"
+                //puntaje4 "Disinhibición"
+                //puntaje5 "Psicoticismo"
+        
+                // <=1 Rasgos Positivos
+                // <=2 Rasgos Normales
+                // <=3 Rasgos Patológicos
+                //en este caso recibo los 5 puntajes y los evalúo, debo retornar un array con los resultados de cada uno
+                $resultados = [];
+                $resultados['Afecto Negativo'] = match (true) {
+                    $puntaje1 <= 1 => 'Rasgos Positivos',
+                    $puntaje1 <= 2 => 'Rasgos Normales',
+                    $puntaje1 <= 3 => 'Rasgos Patológicos',     
+                };
+                $resultados['Desapego'] = match (true) {
+                    $puntaje2 <= 1 => 'Rasgos Positivos',
+                    $puntaje2 <= 2 => 'Rasgos Normales',
+                    $puntaje2 <= 3 => 'Rasgos Patológicos',     
+                };
+                $resultados['Antagonismo'] = match (true) {
+                    $puntaje3 <= 1 => 'Rasgos Positivos',
+                    $puntaje3 <= 2 => 'Rasgos Normales',
+                    $puntaje3 <= 3 => 'Rasgos Patológicos',    
+                };
+                $resultados['Disinhibición'] = match (true) {
+                    $puntaje4 <= 1 => 'Rasgos Positivos',
+                    $puntaje4 <= 2 => 'Rasgos Normales',
+                    $puntaje4 <= 3 => 'Rasgos Patológicos',    
+                };
+                $resultados['Psicoticismo'] = match (true) {
+                    $puntaje5 <= 1 => 'Rasgos Positivos',
+                    $puntaje5 <= 2 => 'Rasgos Normales',
+                    $puntaje5 <= 3 => 'Rasgos Patológicos',    
+                };
+                return json_encode($resultados);
+
+
+            case 'COHEN':
+                //test id 12
+                // <=14 Casi nunca o nunca esta estresado
+                // <=28 De vez en cuando
+                // <=42 A menudo
+                // <=56 Muy a menudo
+            return match (true) {
+                $puntaje1 <= 14 => 'Casi nunca o nunca está estresado',
+                $puntaje1 <= 28 => 'De vez en cuando está estresado',
+                $puntaje1 <= 42 => 'A menudo está estresado',
+                default => 'Muy a menudo está estresado',
+            };
+
+            case 'FAB':
+                //test id 13
+                //Se ha establecido que una puntuación igual o menor a 11 puntos puede indicar un deterioro en la función ejecutiv
+                
+                return match (true) {
+                    $puntaje1 <= 11 => 'Puede indicar un deterioro en la función ejecutiva',
+                    $puntaje1 > 11 => 'Función ejecutiva adecuada',
+                };
+
+                case 'MOCA':
+                //test id 14
+                //pendiente a reunión
+                // <=25 Deterioro cognitivo leve
+                // <=18 Deterioro cognitivo moderado
+                // <=10 Deterioro cognitivo severo  
+                return match (true) {
+                    $puntaje1 <= 10 => 'Deterioro cognitivo severo',
+                    $puntaje1 <= 18 => 'Deterioro cognitivo moderado',
+                    $puntaje1 <= 25 => 'Deterioro cognitivo leve',
+                    default => 'Función cognitiva adecuada',
+                };
+            
+            
+            
+
+            default:
+                return 'Tipo de test no reconocido';
         }
+    }
 
         private function evaluarASQ($puntaje, $limites, $area)
         {
@@ -376,36 +423,36 @@ class TestController extends Controller
 
 
         //funcion de prueba para el resultado de toni
-function pruebatoni (Request $request) {
-    $validatedData = $request->validate([
-        'rawScore' => 'required|integer',
-        'baremo' => 'required|string',
-    ]);
+    function pruebatoni (Request $request) {
+        $validatedData = $request->validate([
+            'rawScore' => 'required|integer',
+            'baremo' => 'required|string',
+        ]);
 
-    $rawScore = $validatedData['rawScore'];
-    $baremo = $validatedData['baremo'];
+        $rawScore = $validatedData['rawScore'];
+        $baremo = $validatedData['baremo'];
 
-    $tablabaremos = config("tablas.baremos_toni.grupo_a1");
+        $tablabaremos = config("tablas.baremos_toni.grupo_a1");
 
-    if (!isset($tablabaremos[$baremo])) {
-        return response()->json(['message' => 'Baremo no encontrado'], 404);
-    }
+        if (!isset($tablabaremos[$baremo])) {
+            return response()->json(['message' => 'Baremo no encontrado'], 404);
+        }
 
-    $ci = $tablabaremos[$baremo][$rawScore] ?? null;
+        $ci = $tablabaremos[$baremo][$rawScore] ?? null;
 
-    return response()->json([
-        'Puntaje en Bruto' => $rawScore,
-        'Baremo' => $baremo,
-        'CI' => $ci,
-        'interpretacion' => match (true) {
-            $ci >= 130 => 'Muy superior',
-            $ci >= 120 && $ci <= 129 => 'Superior',
-            $ci >= 110 && $ci <= 119 => 'Promedio alto',
-            $ci >= 90 && $ci <= 109 => 'Promedio',
-            $ci >= 80 && $ci <= 89 => 'Promedio bajo',
-            $ci >= 70 && $ci <= 79 => 'Bajo',
-            default => 'Muy bajo',
-        },
-    ]);
-}  
+        return response()->json([
+            'Puntaje en Bruto' => $rawScore,
+            'Baremo' => $baremo,
+            'CI' => $ci,
+            'interpretacion' => match (true) {
+                $ci >= 130 => 'Muy superior',
+                $ci >= 120 && $ci <= 129 => 'Superior',
+                $ci >= 110 && $ci <= 119 => 'Promedio alto',
+                $ci >= 90 && $ci <= 109 => 'Promedio',
+                $ci >= 80 && $ci <= 89 => 'Promedio bajo',
+                $ci >= 70 && $ci <= 79 => 'Bajo',
+                default => 'Muy bajo',
+            },
+        ]);
+    }  
 }

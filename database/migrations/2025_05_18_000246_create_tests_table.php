@@ -15,6 +15,7 @@ return new class extends Migration {
             $table->double('puntaje3')->nullable();
             $table->double('puntaje4')->nullable();
             $table->double('puntaje5')->nullable();
+            $table->double('puntaje6')->nullable();
             $table->text('resultado')->nullable();
             $table->timestamp('created_at')->useCurrent();
             $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();

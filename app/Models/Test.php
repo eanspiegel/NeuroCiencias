@@ -12,7 +12,7 @@ class Test extends Model
     protected $table = 'tests';
     protected $primaryKey = 'id';
     //update
-    protected $fillable = ['patient_id', 'test_type_id', 'evaluator_id', 'puntaje1', 'puntaje2', 'puntaje3', 'puntaje4', 'puntaje5', 'resultado', 'completed_at'];
+    protected $fillable = ['patient_id', 'test_type_id', 'evaluator_id', 'puntaje1', 'puntaje2', 'puntaje3', 'puntaje4', 'puntaje5', 'puntaje6', 'resultado', 'completed_at'];
 
     public function patient()
     {

@@ -57,7 +57,7 @@ class PatientController extends Controller
             'sex' => 'required|string|max:10|in:Masculino,Femenino',
             'institution' => 'required|string|max:255',
             'birth_date' => 'required|date',
-            'created_by' => 'required|integer',
+            'created_by' => 'required|integer|exists:users,id',
         ], [
             'id.required' => 'El ID es obligatorio.',
             'id.integer' => 'El ID debe ser un número entero.',
@@ -74,6 +74,7 @@ class PatientController extends Controller
             'birth_date.date' => 'La fecha de nacimiento debe ser una fecha válida.',
             'created_by.required' => 'El campo "creado por" es obligatorio.',
             'created_by.integer' => 'El campo "creado por" debe ser un número entero.',
+            'created_by.exists' => 'El usuario especificado no existe.',
         ]);
 
 
@@ -94,7 +95,7 @@ class PatientController extends Controller
             'institution' => 'required|string|max:255',
             'birth_date' => 'required|date',
             'sex' => 'required|string|max:10|in:Masculino,Femenino',
-            'created_by' => 'required|integer',
+            'created_by' => 'required|integer|exists:users,id',
         ], [
             'code.required' => 'El código es obligatorio.',
             'code.size' => 'El código debe tener exactamente 8 caracteres.',
@@ -108,6 +109,7 @@ class PatientController extends Controller
             'sex.in' => 'El sexo debe ser Masculino o Femenino.',
             'created_by.required' => 'El campo "creado por" es obligatorio.',
             'created_by.integer' => 'El campo "creado por" debe ser un número entero.',
+            'created_by.exists' => 'El usuario especificado no existe.',
         ]);
 
 
