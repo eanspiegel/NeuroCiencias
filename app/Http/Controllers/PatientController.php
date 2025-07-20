@@ -115,8 +115,8 @@ class PatientController extends Controller
 
         $patient = Patient::findOrFail($id);
 
-        $patient->update($request->only(['name', 'last_name', 'institution', 'birth_date', 'sex', 'created_by']));
-
+        // $patient->update($request->only(['name', 'last_name', 'institution', 'birth_date', 'sex', 'created_by']));
+        $patient->update($request->only(['code','name', 'last_name', 'institution', 'birth_date', 'sex', 'created_by']));
         return response()->json($patient);
     }
 
