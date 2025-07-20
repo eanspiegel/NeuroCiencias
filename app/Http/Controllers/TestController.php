@@ -198,19 +198,23 @@ class TestController extends Controller
                 
             case 'OPTIMETRÍA':
                 //test id 4
-                //formato de resultado
-                // >=1500 PRIORIDAD MAXIMA 3
-                // >=1000 PRIORIDAD MAXIMA 2
-                // >=500 PRIORIDAD MAXIMA 1
-                // >=200 RELEVANTE 2
-                // >=100 RELEVANTE 1
-                // >=30 MEDIANO RELEVANTE 3
-                // >=20 MEDIANO RELEVANTE 2
-                // >=10 MEDIANO RELEVANTE 1
-                // >=1 POCO RELEVANTE
-                // =0 SIN PROBLEMA
-                $resultados = [];
-                
+                // Cada puntaje corresponde a un grupo:
+                // puntaje1: REFLEJOS DIRECTOS, INDIRECTOS Y ACOMODATIVOS
+                // puntaje2: VALORACIONES REFRACTIVAS
+                // puntaje3: VALORACIONES ACOMODATIVAS
+                // puntaje4: INTEGRAL OPTOMETRÍA
+                // puntaje5: FUNCIONES VISUALES
+                // puntaje6: VALORACIÓN MOTORA
+
+                $grupos = [
+                    'REFLEJOS DIRECTOS, INDIRECTOS Y ACOMODATIVOS',
+                    'VALORACIONES REFRACTIVAS',
+                    'VALORACIONES ACOMODATIVAS',
+                    'INTEGRAL OPTOMETRÍA',
+                    'FUNCIONES VISUALES',
+                    'VALORACIÓN MOTORA',
+                ];
+
                 $evaluarOptometria = function($puntaje) {
                     if ($puntaje === null) {
                         return 'Puntaje no proporcionado';
@@ -230,9 +234,11 @@ class TestController extends Controller
                     };
                 };
 
+                $resultados = [];
                 for ($i = 1; $i <= 6; $i++) {
                     $puntajeVar = ${"puntaje$i"};
-                    $resultados["puntaje$i"] = $evaluarOptometria($puntajeVar);
+                    $grupo = $grupos[$i - 1];
+                    $resultados[$grupo] = $evaluarOptometria($puntajeVar);
                 }
 
                 return json_encode($resultados);
