@@ -23,6 +23,8 @@ Route::group(['prefix' => 'auth', 'middleware' => ['auth:api']], function () {
         Route::get('/roles', [UserRoleController::class, 'index']);
         Route::get('/users', [AuthController::class, 'index']);
         Route::post('/register', [AuthController::class, 'register']); // Solo admin puede registrar evaluadores
+        Route::get('/evaluadores', [AuthController::class, 'getEvaluadores']); // Solo admin puede ver evaluadores
+        Route::put('/putusers/{id}', [AuthController::class, 'update']); // Solo admin puede actualizar usuarios
     });
 
     // Rutas para evaluadores y administradores

@@ -44,22 +44,6 @@ class AuthController extends Controller implements HasMiddleware
                 'user_password' => 'required|string|min:6',
                 'role_id'       => 'required|integer|exists:user_roles,id',
             ],
-            [
-                'username.required'      => 'El nombre de usuario es obligatorio.',
-                'username.unique'        => 'El nombre de usuario ya está en uso.',
-                'name.required'          => 'El nombre es obligatorio.',
-                'last_name.required'     => 'El apellido es obligatorio.',
-                'email.required'         => 'El correo electrónico es obligatorio.',
-                'email.email'            => 'El correo electrónico no es válido.',
-                'email.unique'           => 'El correo electrónico ya está registrado.',
-                'phone.integer'         => 'El número de teléfono debe ser un número entero.',
-                'phone.max'             => 'El número de teléfono no puede tener más de 15 dígitos.',
-                'user_password.required' => 'La contraseña es obligatoria.',
-                'user_password.min'      => 'La contraseña debe tener al menos 6 caracteres.',
-                'role_id.required'       => 'El rol es obligatorio.',
-                'role_id.integer'        => 'El rol debe ser un número entero.',
-                'role_id.exists'         => 'El rol seleccionado no es válido.',
-            ]
         );
 
         if ($validator->fails()) {
@@ -171,4 +155,40 @@ class AuthController extends Controller implements HasMiddleware
         return response()->json($users);
     }
 
+    //funcion para actualizar un usuario
+    public function update(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        $validator = \Validator::make(
+            $request->all(),
+            [
+                'username'      => 'sometimes|required|string|max:255|unique:users,username,' . $id,
+                'name'          => 'sometimes|required|string|max:255',
+                'last_name'     => 'sometimes|required|string|max:255',
+                'email'         => 'sometimes|required|email|unique:users,email,' . $id,
+                'phone'         => 'nullable|integer|max:15',
+                'user_password' => 'nullable|string|min:6',
+                'role_id'       => 'sometimes|required|integer|exists:user_roles,id',
+            ],
+        
+        );
+
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 422);
+        }
+
+        $data = $request->only(['username', 'name', 'last_name', 'email', 'phone', 'role_id']);
+
+        if ($request->filled('user_password')) {
+            $data['user_password'] = bcrypt($request->user_password);
+        }
+
+        $user->update($data);
+
+        $user->load('role');
+
+        return response()->json($user);
+
+    }
 }
