@@ -241,12 +241,12 @@ class TestController extends Controller
                     return match (true) {
                         $puntaje >= 1500 => 'Prioridad Máxima 3',
                         $puntaje >= 1000 => 'Prioridad Máxima 2',
-                        $puntaje >= 500 => 'Prioridad Máxima 1',
+                        $puntaje >= 500 => 'Prioridad Máxima',
                         $puntaje >= 200 => 'Relevante 2',
-                        $puntaje >= 100 => 'Relevante 1',
+                        $puntaje >= 100 => 'Relevante',
                         $puntaje >= 30 => 'Mediano Relevante 3',
                         $puntaje >= 20 => 'Mediano Relevante 2',
-                        $puntaje >= 10 => 'Mediano Relevante 1',
+                        $puntaje >= 10 => 'Mediano Relevante',
                         $puntaje >= 1 => 'Poco Relevante',
                         $puntaje == 0 => 'Sin Problemas',
                         default => 'Puntaje fuera de rango para Optometría.',
@@ -268,7 +268,14 @@ class TestController extends Controller
 
             case 'SCQ':
                 //test id 5
-                //pendiente por complejidad del test
+                // Evaluar con un solo puntaje para detección de autismo
+                return match (true) {
+                    $puntaje1 <= 15 => 'Posible Autismo',
+                    default => 'Sin Problemas',
+                };
+                
+
+                
             case 'TONI':
                 $rawScore = $puntaje1;
                 
