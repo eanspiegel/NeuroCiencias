@@ -15,7 +15,7 @@ return new class extends Migration {
             $table->integer('phone')->nullable();
             $table->text('user_password');
             $table->foreignId('role_id')->constrained('user_roles');
-            $table->timestamp('created_at')->useCurrent();
+            $table->timestamps(); // Crea created_at y updated_at
         });
     }
 

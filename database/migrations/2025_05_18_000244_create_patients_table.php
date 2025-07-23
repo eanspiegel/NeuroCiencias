@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void {
         Schema::create('patients', function (Blueprint $table) {
-            $table->unsignedBigInteger('id')->primary();
+            $table->id(); // Auto-incrementable
             $table->string('code', 20)->unique();
             $table->string('name', 50);
             $table->string('last_name', 50);
@@ -15,8 +15,7 @@ return new class extends Migration {
             $table->date('birth_date');
             $table->string('sex', 10);
             $table->foreignId('created_by')->constrained('users');
-            $table->timestamp('created_at')->useCurrent();
-            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
+            $table->timestamps(); // created_at y updated_at
         });
     }
 
