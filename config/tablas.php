@@ -200,26 +200,28 @@ return [
         ],
     ],
     'rango_edades_asq' => [
-        ['min' => 0,   'max' => 2,   'grupo' => '2'],
-        ['min' => 3,   'max' => 4,   'grupo' => '4'],
-        ['min' => 5,   'max' => 6,   'grupo' => '6'],
-        ['min' => 7,   'max' => 8,   'grupo' => '8'],
-        ['min' => 9,   'max' => 9,   'grupo' => '9'],
-        ['min' => 10,  'max' => 10,  'grupo' => '10'],
-        ['min' => 11,  'max' => 12,  'grupo' => '12'],
-        ['min' => 13,  'max' => 14,  'grupo' => '14'],
-        ['min' => 15,  'max' => 16,  'grupo' => '16'],
-        ['min' => 17,  'max' => 18,  'grupo' => '18'],
-        ['min' => 19,  'max' => 20,  'grupo' => '20'],
-        ['min' => 21,  'max' => 22,  'grupo' => '22'],
-        ['min' => 23,  'max' => 25,  'grupo' => '24'],
-        ['min' => 26,  'max' => 28,  'grupo' => '27'],
-        ['min' => 29,  'max' => 31,  'grupo' => '30'],
-        ['min' => 32,  'max' => 34,  'grupo' => '33'],
-        ['min' => 35,  'max' => 38,  'grupo' => '36'],
-        ['min' => 39,  'max' => 44,  'grupo' => '42'],
-        ['min' => 45,  'max' => 50,  'grupo' => '48'],
-        ['min' => 51,  'max' => 56,  'grupo' => '54'],
-        ['min' => 57,  'max' => 66,  'grupo' => '60'],
+        // Los rangos están en días totales desde el nacimiento
+        // Cálculo: meses * 30 + días adicionales
+        ['min' => 30,   'max' => 90,   'grupo' => '2'],   // 1 mes 0 días a 2 meses 30 días
+        ['min' => 90,   'max' => 150,  'grupo' => '4'],   // 3 meses 0 días a 4 meses 30 días  
+        ['min' => 150,  'max' => 210,  'grupo' => '6'],   // 5 meses 0 días a 6 meses 30 días
+        ['min' => 210,  'max' => 270,  'grupo' => '8'],   // 7 meses 0 días a 8 meses 30 días
+        ['min' => 270,  'max' => 300,  'grupo' => '9'],   // 9 meses 0 días a 9 meses 30 días
+        ['min' => 300,  'max' => 330,  'grupo' => '10'],  // 10 meses 0 días a 10 meses 30 días
+        ['min' => 330,  'max' => 390,  'grupo' => '12'],  // 11 meses 0 días a 12 meses 30 días
+        ['min' => 390,  'max' => 450,  'grupo' => '14'],  // 13 meses 0 días a 14 meses 30 días
+        ['min' => 450,  'max' => 510,  'grupo' => '16'],  // 15 meses 0 días a 16 meses 30 días
+        ['min' => 510,  'max' => 570,  'grupo' => '18'],  // 17 meses 0 días a 18 meses 30 días
+        ['min' => 570,  'max' => 630,  'grupo' => '20'],  // 19 meses 0 días a 20 meses 30 días
+        ['min' => 630,  'max' => 690,  'grupo' => '22'],  // 21 meses 0 días a 22 meses 30 días
+        ['min' => 690,  'max' => 765,  'grupo' => '24'],  // 23 meses 0 días a 25 meses 15 días
+        ['min' => 765,  'max' => 855,  'grupo' => '27'],  // 25 meses 16 días a 28 meses 15 días
+        ['min' => 855,  'max' => 945,  'grupo' => '30'],  // 28 meses 16 días a 31 meses 15 días
+        ['min' => 945,  'max' => 1035, 'grupo' => '33'],  // 31 meses 16 días a 34 meses 15 días
+        ['min' => 1035, 'max' => 1170, 'grupo' => '36'],  // 34 meses 16 días a 38 meses 30 días
+        ['min' => 1170, 'max' => 1350, 'grupo' => '42'],  // 39 meses 0 días a 44 meses 30 días
+        ['min' => 1350, 'max' => 1530, 'grupo' => '48'],  // 45 meses 0 días a 50 meses 30 días
+        ['min' => 1530, 'max' => 1710, 'grupo' => '54'],  // 51 meses 0 días a 56 meses 30 días
+        ['min' => 1710, 'max' => 1980, 'grupo' => '60'],  // 57 meses 0 días a 66 meses 0 días
     ],
 ];

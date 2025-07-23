@@ -166,26 +166,61 @@ class TestController extends Controller
                 $rangosPorEdad = config('tablas.baremos_asq');
                 $edades = config('tablas.rango_edades_asq');
             
-                // Determinar el grupo de edad en meses para ASQ
+                // Calcular la edad en días para ASQ (más preciso)
+                $ageDays = $birthDate->diffInDays($now);
+                
+                // Determinar el grupo de edad en días para ASQ
                 $grupoEdad = null;
+                $rangoEncontrado = null;
+                
                 foreach ($edades as $edad) {
-                    if ($ageMonths >= $edad['min'] && $ageMonths <= $edad['max']) {
+                    if ($ageDays >= $edad['min'] && $ageDays <= $edad['max']) {
                         $grupoEdad = $edad['grupo'];
+                        $rangoEncontrado = $edad;
                         break;
                     }
                 }
 
+                // Verificar si se encontró un grupo válido
                 if (!$grupoEdad) {
-                    return 'Edad fuera de rango para ASQ, hubo un error al asignar este test.';
+                    return 'Edad fuera de rango para ASQ. Edad actual: ' . $ageDays . ' días (' . $ageYears . ' años, ' . ($ageMonths % 12) . ' meses). El test ASQ está disponible para edades de 30 días (1 mes) a 1980 días (66 meses).';
+                }
+
+                // Verificar si existe el baremo para este grupo
+                if (!isset($rangosPorEdad[$grupoEdad])) {
+                    return 'Baremo no encontrado para el grupo ASQ de ' . $grupoEdad . ' meses. Contacte al administrador del sistema.';
                 }
 
                 $rangos = $rangosPorEdad[$grupoEdad];
 
+                // Evaluar cada área del desarrollo
+                $resultado = [];
                 $resultado[] = $this->evaluarASQ($puntaje1, $rangos['Comunicación'], 'Comunicación');
                 $resultado[] = $this->evaluarASQ($puntaje2, $rangos['Motricidad Gruesa'], 'Motricidad Gruesa');
                 $resultado[] = $this->evaluarASQ($puntaje3, $rangos['Motricidad Fina'], 'Motricidad Fina');
                 $resultado[] = $this->evaluarASQ($puntaje4, $rangos['Resolución de Problemas'], 'Resolución de Problemas');
                 $resultado[] = $this->evaluarASQ($puntaje5, $rangos['Socio-Individual'], 'Socio-Individual');
+
+                // Agregar información detallada del cálculo
+                $resultado[] = [
+                    'informacion_calculo' => [
+                        'grupo_edad_usado' => $grupoEdad . ' meses',
+                        'rango_dias_grupo' => [
+                            'minimo' => $rangoEncontrado['min'],
+                            'maximo' => $rangoEncontrado['max'],
+                            'descripcion' => "De {$rangoEncontrado['min']} a {$rangoEncontrado['max']} días"
+                        ],
+                        'edad_paciente' => [
+                            'dias_totales' => $ageDays,
+                            'años' => $ageYears,
+                            'meses' => $ageMonths % 12,
+                            'dias_restantes' => $ageDays % 30,
+                            'formateada' => $ageYears . ' años, ' . ($ageMonths % 12) . ' meses, ' . ($ageDays % 30) . ' días'
+                        ],
+                        'clasificacion_correcta' => true,
+                        'baremo_disponible' => true
+                    ]
+                ];
 
                 return json_encode($resultado);
                 
@@ -459,6 +494,54 @@ class TestController extends Controller
                 $ci >= 70 && $ci <= 79 => 'Bajo',
                 default => 'Muy bajo',
             },
+        ]);
+    }
+
+    // Función de prueba para verificar rangos ASQ
+    public function pruebaASQ(Request $request) {
+        $validatedData = $request->validate([
+            'birth_date' => 'required|date',
+        ]);
+
+        $birthDate = Carbon::parse($validatedData['birth_date']);
+        $now = Carbon::now('America/Guayaquil');
+        
+        $ageYears = $birthDate->diffInYears($now);
+        $ageMonths = $birthDate->diffInMonths($now);
+        $ageDays = $birthDate->diffInDays($now);
+
+        $edades = config('tablas.rango_edades_asq');
+        
+        // Determinar el grupo de edad
+        $grupoEdad = null;
+        $rangoEncontrado = null;
+        
+        foreach ($edades as $edad) {
+            if ($ageDays >= $edad['min'] && $ageDays <= $edad['max']) {
+                $grupoEdad = $edad['grupo'];
+                $rangoEncontrado = $edad;
+                break;
+            }
+        }
+
+        $baremos = config('tablas.baremos_asq');
+        $barmeoDisponible = isset($baremos[$grupoEdad]) ? 'Sí' : 'No';
+
+        return response()->json([
+            'fecha_nacimiento' => $validatedData['birth_date'],
+            'edad_calculada' => [
+                'años' => $ageYears,
+                'meses' => $ageMonths,
+                'días' => $ageDays,
+                'formateada' => $ageYears . ' años, ' . ($ageMonths % 12) . ' meses, ' . ($ageDays % 30) . ' días'
+            ],
+            'grupo_asq_asignado' => $grupoEdad,
+            'rango_encontrado' => $rangoEncontrado,
+            'baremo_disponible' => $barmeoDisponible,
+            'todos_los_rangos' => $edades,
+            'mensaje' => $grupoEdad ? 
+                "Paciente clasificado en grupo ASQ de {$grupoEdad} meses" : 
+                "Edad fuera de rango para ASQ ({$ageDays} días)"
         ]);
     }  
 }

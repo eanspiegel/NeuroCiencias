@@ -52,6 +52,10 @@ Route::group(['prefix' => 'auth', 'middleware' => ['auth:api']], function () {
         Route::get('/tests/{id}', [TestController::class, 'getTestById']); // get de un test por id
         Route::put('/puttests/{id}', [TestController::class, 'updatePuntuacion']); // actualizar puntuacion de un test
 
+        // Rutas de prueba para tests específicos
+        Route::post('/prueba-toni', [TestController::class, 'pruebatoni']); // Prueba TONI
+        Route::post('/prueba-asq', [TestController::class, 'pruebaASQ']); // Prueba ASQ
+
         // Routes for test types
         Route::get('/test-types', [TestTypesController::class, 'index']);
     });
