@@ -201,25 +201,9 @@ class TestController extends Controller
                 $resultado[] = $this->evaluarASQ($puntaje4, $rangos['Resolución de Problemas'], 'Resolución de Problemas');
                 $resultado[] = $this->evaluarASQ($puntaje5, $rangos['Socio-Individual'], 'Socio-Individual');
 
-                // Agregar información detallada del cálculo
+                // Agregar información del grupo de edad usado
                 $resultado[] = [
-                    'informacion_calculo' => [
-                        'grupo_edad_usado' => $grupoEdad . ' meses',
-                        'rango_dias_grupo' => [
-                            'minimo' => $rangoEncontrado['min'],
-                            'maximo' => $rangoEncontrado['max'],
-                            'descripcion' => "De {$rangoEncontrado['min']} a {$rangoEncontrado['max']} días"
-                        ],
-                        'edad_paciente' => [
-                            'dias_totales' => $ageDays,
-                            'años' => $ageYears,
-                            'meses' => $ageMonths % 12,
-                            'dias_restantes' => $ageDays % 30,
-                            'formateada' => $ageYears . ' años, ' . ($ageMonths % 12) . ' meses, ' . ($ageDays % 30) . ' días'
-                        ],
-                        'clasificacion_correcta' => true,
-                        'baremo_disponible' => true
-                    ]
+                    'grupo_edad_usado' => $grupoEdad . ' meses'
                 ];
 
                 return json_encode($resultado);
