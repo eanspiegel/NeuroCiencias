@@ -41,7 +41,7 @@ Route::group(['prefix' => 'auth', 'middleware' => ['auth:api']], function () {
         Route::get('/getpatients', [PatientController::class, 'index']); // Redirige al nuevo endpoint
         Route::post('/createpatients', [PatientController::class, 'store']); // Redirige al nuevo endpoint
         Route::get('/patientsby/{creatorId}', [PatientController::class, 'getPatientsByCreator']); // Pacientes por especialista
-        Route::get('/testpatients/{patientId}', [PatientController::class, 'testspatients']); // Tests de un paciente
+        Route::get('/testpatients/{patientId}', [PatientController::class, 'getApplicableTests']); // Tests de un paciente
         Route::get('/teststatus/{patientId}', [PatientController::class, 'getTestStatusByPatient']); // Estado de tests
         Route::get('/resultado/{patientId}/{testId}', [PatientController::class, 'getResultado']); // Resultado específico
 

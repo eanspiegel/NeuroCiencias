@@ -282,7 +282,7 @@ class PatientController extends Controller
      * @param int $patientId
      * @return JsonResponse
      */
-    public function testspatients($patientId)
+    public function getApplicableTests($patientId)
     {
         $patient = Patient::find($patientId);
 
@@ -310,7 +310,7 @@ class PatientController extends Controller
 
         // Condiciones acumulativas
         if ($ageMonths <= 66) {
-            $testType[] = 'ASQ 66';
+            $testType[] = 'ASQ';
         }
         if ($ageYears >= 3) {
             $testType[] = 'AUDIOLOGÍA';
@@ -466,7 +466,7 @@ class PatientController extends Controller
     public function enrichPatientData(Patient $patient): array
     {
         $age = $this->calculateAge($patient->birth_date);
-        $applicableTests = $this->getApplicableTests($patient->birth_date);
+        $applicableTests = $this->getTestsByAge($patient->birth_date);
         
         return [
             'id' => $patient->id,
@@ -484,6 +484,56 @@ class PatientController extends Controller
             'created_at' => $patient->created_at,
             'updated_at' => $patient->updated_at,
         ];
+    }
+
+    /**
+     * Obtiene los tests aplicables según la edad del paciente (método privado)
+     *
+     * @param string $birthDate
+     * @return array
+     */
+    private function getTestsByAge(string $birthDate): array
+    {
+        $birthDate = Carbon::parse($birthDate);
+        $now = Carbon::now('America/Guayaquil');
+        
+        // Calcular edad correctamente
+        $ageYears = $birthDate->diffInYears($now);
+        $ageMonths = $birthDate->diffInMonths($now);
+
+        // Inicializamos arreglo de test
+        $testType = ['Vineland 3'];
+
+        // Condiciones acumulativas
+        if ($ageMonths <= 66) {
+            $testType[] = 'ASQ';
+        }
+        if ($ageYears >= 3) {
+            $testType[] = 'AUDIOLOGÍA';
+            $testType[] = 'OPTIMETRÍA';
+        }
+        if ($ageYears >= 4) {
+            $testType[] = 'SCQ';
+        }
+        if ($ageYears >= 6) {
+            $testType[] = 'TONI';
+            $testType[] = 'CBCL';
+        }
+        if ($ageYears >= 13) {
+            $testType[] = 'SCL-90-R';
+        }
+        if ($ageYears >= 17) {
+            $testType[] = 'DAST';
+        }
+        if ($ageYears >= 18) {
+            $testType[] = 'AUDIT';
+            $testType[] = 'PID';
+            $testType[] = 'COHEN';
+            $testType[] = 'FAB';
+            $testType[] = 'MOCA';
+        }
+
+        return $testType;
     }
 
     
