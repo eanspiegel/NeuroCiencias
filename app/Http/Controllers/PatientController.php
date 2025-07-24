@@ -282,51 +282,73 @@ class PatientController extends Controller
      * @param int $patientId
      * @return JsonResponse
      */
-    public function testspatients(int $patientId): JsonResponse
+    public function testspatients($patientId)
     {
-        try {
-            $patient = Patient::findOrFail($patientId);
-            
-            $tests = Test::with(['testType:id,name,description', 'evaluator:id,name,last_name,username'])
-                ->where('patient_id', $patientId)
-                ->orderBy('created_at', 'desc')
-                ->get()
-                ->map(function ($test) {
-                    return [
-                        'id' => $test->id,
-                        'test_type' => $test->testType,
-                        'evaluator' => $test->evaluator,
-                        'score' => $test->score,
-                        'result' => $test->result,
-                        'observations' => $test->observations,
-                        'created_at' => $test->created_at,
-                        'updated_at' => $test->updated_at,
-                    ];
-                });
+        $patient = Patient::find($patientId);
 
-            return response()->json([
-                'status' => 'success',
-                'patient' => [
-                    'id' => $patient->id,
-                    'name' => $patient->name,
-                    'last_name' => $patient->last_name,
-                    'code' => $patient->code,
-                ],
-                'tests' => $tests,
-                'total_tests' => $tests->count()
-            ]);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Paciente no encontrado'
-            ], 404);
-        } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Error al obtener los tests del paciente',
-                'error' => $e->getMessage()
-            ], 500);
+        if (!$patient) {
+            return response()->json(['message' => 'Paciente no encontrado'], 404);
         }
+
+        // Parseamos la fecha de nacimiento correctamente
+        $birthDate = Carbon::parse($patient->birth_date);
+        $now = Carbon::now('America/Guayaquil');
+
+        // Aseguramos que la fecha de nacimiento es pasada
+        if ($birthDate->greaterThan($now)) {
+            return response()->json(['message' => 'Fecha de nacimiento en el futuro'], 400);
+        }
+
+        // Calcular edad correctamente
+        $ageYears = $birthDate->diffInYears($now);
+        $ageMonths = $birthDate->diffInMonths($now);
+
+        
+
+            // Inicializamos arreglo de test
+        $testType = [ 'Vineland 3' ];
+
+        // Condiciones acumulativas
+        if ($ageMonths <= 66) {
+            $testType[] = 'ASQ 66';
+        }
+        if ($ageYears >= 3) {
+            $testType[] = 'AUDIOLOGÍA';
+            $testType[] = 'OPTOMETRÍA';
+        }
+        if ($ageYears >= 4) {
+            $testType[] = 'SCQ';
+        }
+
+        if ($ageYears >= 6) {
+            $testType[] = 'TONI';
+            $testType[] = 'CBCL';
+        }
+        if ($ageYears >=13){
+            $testType[] = 'SCL-90-R';
+        }
+        if ($ageYears >=17){
+            $testType[] = 'DAST';
+        }
+        if ($ageYears >=18){
+            $testType[] = 'AUDIT';
+            $testType[] = 'PID';
+            $testType[] = 'COHEN';
+            $testType[] = 'FAB';
+            $testType[] = 'MOCA';
+
+        }
+
+
+        // Si no se asignó ningún test, usar Vineland 3
+        if (empty($testType)) {
+            $testType[] = 'No se asignó ningún test a este paciente, verifique la edad.';
+        }
+
+        return response()->json([
+            'test_type' => $testType,
+            'edad' => "$ageYears años, $ageMonths meses"
+        ]);
     }
 
     /**
@@ -444,6 +466,7 @@ class PatientController extends Controller
     public function enrichPatientData(Patient $patient): array
     {
         $age = $this->calculateAge($patient->birth_date);
+        $applicableTests = $this->getApplicableTests($patient->birth_date);
         
         return [
             'id' => $patient->id,
@@ -455,12 +478,15 @@ class PatientController extends Controller
             'birth_date' => $patient->birth_date,
             'institution' => $patient->institution,
             'age' => $age,
+            'applicable_tests' => $applicableTests,
             'created_by' => $patient->created_by,
             'creator' => $patient->creator ?? null,
             'created_at' => $patient->created_at,
             'updated_at' => $patient->updated_at,
         ];
     }
+
+    
 
     /**
      * Calcula la edad del paciente
