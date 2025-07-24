@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Patient;
 use App\Models\Test;
+use App\Models\TestType;
+use App\Models\User;
 use App\Services\PatientService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -362,7 +364,7 @@ class PatientController extends Controller
         try {
             $patient = Patient::findOrFail($patientId);
             
-            $testTypes = \App\Models\TestType::all();
+            $testTypes = TestType::all();
             $completedTests = Test::where('patient_id', $patientId)
                 ->pluck('test_type_id')
                 ->toArray();
@@ -547,7 +549,7 @@ class PatientController extends Controller
             ->sort()
             ->values();
 
-        $creators = \App\Models\User::select('id', 'name', 'last_name', 'username')
+        $creators = User::select('id', 'name', 'last_name', 'username')
             ->whereIn('id', Patient::distinct('created_by')->pluck('created_by'))
             ->get()
             ->map(function ($user) {
@@ -572,4 +574,105 @@ class PatientController extends Controller
             ]
         ];
     }
+
+    //función para traer el registo de ciertos pacientes
+
+    /**
+     * Obtiene puntajes y resultados de tests de múltiples pacientes seleccionados
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getMultiplePatientsTestData(Request $request): JsonResponse
+    {
+        $request->validate([
+            'patient_ids' => 'required|array|min:1',
+            'patient_ids.*' => 'integer|exists:patients,id',
+            'test_type_id' => 'nullable|integer|exists:test_types,id'
+        ], [
+            'patient_ids.required' => 'Debe proporcionar al menos un ID de paciente.',
+            'patient_ids.array' => 'Los IDs de pacientes deben ser un array.',
+            'patient_ids.*.integer' => 'Cada ID de paciente debe ser un número entero.',
+            'patient_ids.*.exists' => 'Uno o más pacientes no existen.',
+        ]);
+
+        try {
+            $patientIds = $request->get('patient_ids');
+            $testTypeId = $request->get('test_type_id');
+
+            // Obtener pacientes básicos
+            $patients = Patient::select('id', 'code', 'name', 'last_name')
+                ->whereIn('id', $patientIds)
+                ->get();
+
+            $patientsData = [];
+
+            foreach ($patients as $patient) {
+                // Obtener tests del paciente con puntajes y resultados
+                $testsQuery = Test::with([
+                    'testType:id,name,description',
+                    'evaluator:id,name,last_name,username'
+                ])->where('patient_id', $patient->id);
+
+                // Filtrar por tipo de test si se especifica
+                if ($testTypeId) {
+                    $testsQuery->where('test_type_id', $testTypeId);
+                }
+
+                $tests = $testsQuery->orderBy('created_at', 'desc')->get();
+
+                // Solo incluir pacientes que tengan tests
+                if ($tests->count() > 0) {
+                    $patientTestData = [
+                        'patient_id' => $patient->id,
+                        'patient_code' => $patient->code,
+                        'patient_name' => $patient->name . ' ' . $patient->last_name,
+                        'tests' => $tests->map(function ($test) {
+                            // Filtrar puntajes no nulos
+                            $puntajes = [];
+                            if ($test->puntaje1 !== null) $puntajes['puntaje1'] = $test->puntaje1;
+                            if ($test->puntaje2 !== null) $puntajes['puntaje2'] = $test->puntaje2;
+                            if ($test->puntaje3 !== null) $puntajes['puntaje3'] = $test->puntaje3;
+                            if ($test->puntaje4 !== null) $puntajes['puntaje4'] = $test->puntaje4;
+                            if ($test->puntaje5 !== null) $puntajes['puntaje5'] = $test->puntaje5;
+                            if ($test->puntaje6 !== null) $puntajes['puntaje6'] = $test->puntaje6;
+
+                            return [
+                                'test_id' => $test->id,
+                                'test_type' => $test->testType->name ?? 'N/A',
+                                'test_type_id' => $test->test_type_id,
+                                'evaluator' => $test->evaluator ? 
+                                    $test->evaluator->name . ' ' . $test->evaluator->last_name : 'N/A',
+                                'puntajes' => $puntajes,
+                                'resultado' => $test->resultado ? 
+                                    (is_string($test->resultado) ? json_decode($test->resultado, true) ?? $test->resultado : $test->resultado) : null,
+                                'fecha_evaluacion' => $test->completed_at ?? $test->created_at,
+                            ];
+                        })->toArray(),
+                        'total_tests' => $tests->count(),
+                    ];
+
+                    $patientsData[] = $patientTestData;
+                }
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'data' => $patientsData,
+                'summary' => [
+                    'patients_with_tests' => count($patientsData),
+                    'requested_patients' => count($patientIds),
+                    'total_tests' => collect($patientsData)->sum('total_tests'),
+                    'filtered_by_test_type' => $testTypeId ? true : false,
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Error al obtener puntajes y resultados de los pacientes',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
 }

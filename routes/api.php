@@ -33,6 +33,7 @@ Route::group(['prefix' => 'auth', 'middleware' => ['auth:api']], function () {
         Route::get('/patients', [PatientController::class, 'index']); // Lista paginada con filtros
         Route::get('/patients/search', [PatientController::class, 'search']); // Búsqueda rápida
         Route::get('/patients/statistics', [PatientController::class, 'statistics']); // Estadísticas
+        Route::post('/patients/multiple-tests', [PatientController::class, 'getMultiplePatientsTestData']); // Datos de tests de múltiples pacientes por IDs
         Route::post('/patients', [PatientController::class, 'store']); // Crear paciente
         Route::get('/patients/{id}', [PatientController::class, 'show']); // Ver paciente específico
         Route::put('/patients/{id}', [PatientController::class, 'update']); // Actualizar paciente
