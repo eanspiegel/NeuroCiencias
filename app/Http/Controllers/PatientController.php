@@ -411,50 +411,26 @@ class PatientController extends Controller
      * @param int $testId
      * @return JsonResponse
      */
-    public function getResultado(int $patientId, int $testId): JsonResponse
+    public function getResultado($patientId, $testId)
     {
-        try {
-            $test = Test::with([
-                'patient:id,name,last_name,code,birth_date,sex',
-                'testType:id,name,description',
-                'evaluator:id,name,last_name,username'
-            ])
-            ->where('patient_id', $patientId)
-            ->where('id', $testId)
-            ->firstOrFail();
+        // Buscar el test con ese ID y paciente
+        $test = Test::where('test_type_id', $testId)
+                    ->where('patient_id', $patientId)
+                    ->first();
 
-            $patientAge = $this->calculateAge($test->patient->birth_date);
-
-            return response()->json([
-                'status' => 'success',
-                'data' => [
-                    'test' => [
-                        'id' => $test->id,
-                        'score' => $test->score,
-                        'result' => json_decode($test->result, true) ?? $test->result,
-                        'observations' => $test->observations,
-                        'created_at' => $test->created_at,
-                        'updated_at' => $test->updated_at,
-                    ],
-                    'patient' => array_merge($test->patient->toArray(), [
-                        'age' => $patientAge
-                    ]),
-                    'test_type' => $test->testType,
-                    'evaluator' => $test->evaluator,
-                ]
-            ]);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Test no encontrado para este paciente'
-            ], 404);
-        } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Error al obtener el resultado del test',
-                'error' => $e->getMessage()
-            ], 500);
+        if (!$test) {
+            return response()->json(['message' => 'Resultado no encontrado'], 404);
         }
+
+        // Retornamos todos los puntajes y la interpretación
+        return response()->json([
+            'puntaje1' => $test->puntaje1,
+            'puntaje2' => $test->puntaje2,
+            'puntaje3' => $test->puntaje3,
+            'puntaje4' => $test->puntaje4,
+            'puntaje5' => $test->puntaje5,
+            'resultado' => $test->resultado ?? null,
+        ]);
     }
 
     /**
