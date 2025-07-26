@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Test;
 use App\Models\TestType;
 use App\Models\Patient;
+use App\Models\RespuestaTest;
 use Carbon\Carbon;
 
 
@@ -35,6 +36,8 @@ class TestController extends Controller
         'puntaje4' => 'nullable|numeric',
         'puntaje5' => 'nullable|numeric',
         'puntaje6' => 'nullable|numeric',
+        // Campo opcional para el JSON de respuestas
+        'respuestas_json' => 'nullable|array',
     ]);
 
     // Asignar el resultado según tipo y puntaje
@@ -70,9 +73,28 @@ class TestController extends Controller
     }
 
     // Crear el test
-    $test = Test::create($request->all());
+    $test = Test::create($request->only([
+        'patient_id', 'test_type_id', 'evaluator_id', 
+        'puntaje1', 'puntaje2', 'puntaje3', 'puntaje4', 'puntaje5', 'puntaje6', 
+        'resultado'
+    ]));
 
-    return response()->json($test, 201);
+    // Si se enviaron respuestas JSON, guardarlas en la tabla respuestas_test
+    if ($request->has('respuestas_json') && $request->respuestas_json !== null) {
+        RespuestaTest::create([
+            'test_id' => $test->id,
+            'respuestas_json' => $request->respuestas_json
+        ]);
+    }
+
+    // Cargar las respuestas en la respuesta del test
+    $test->load('respuesta');
+
+    return response()->json([
+        'test' => $test,
+        'respuestas_guardadas' => $request->has('respuestas_json') && $request->respuestas_json !== null,
+        'message' => 'Test creado exitosamente' . ($request->has('respuestas_json') ? ' con respuestas JSON' : '')
+    ], 201);
 }
 
 

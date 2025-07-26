@@ -29,4 +29,14 @@ class Test extends Model
         return $this->belongsTo(TestType::class, 'test_type_id', 'id');
     }
 
+    public function respuestas()
+    {
+        return $this->hasMany(RespuestaTest::class, 'test_id', 'id');
+    }
+
+    public function respuesta()
+    {
+        return $this->hasOne(RespuestaTest::class, 'test_id', 'id');
+    }
+
 }
