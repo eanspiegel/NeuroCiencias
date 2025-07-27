@@ -6,6 +6,7 @@ use App\Models\Patient;
 use App\Models\Test;
 use App\Models\TestType;
 use App\Models\User;
+use App\Models\RespuestaTest;
 use App\Services\PatientService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -415,8 +416,9 @@ class PatientController extends Controller
      */
     public function getResultado($patientId, $testId)
     {
-        // Buscar el test con ese ID y paciente
-        $test = Test::where('test_type_id', $testId)
+        // Buscar el test con ese ID y paciente, incluyendo las respuestas
+        $test = Test::with('respuesta')
+                    ->where('test_type_id', $testId)
                     ->where('patient_id', $patientId)
                     ->first();
 
@@ -424,15 +426,20 @@ class PatientController extends Controller
             return response()->json(['message' => 'Resultado no encontrado'], 404);
         }
 
-        // Retornamos todos los puntajes y la interpretación
-        return response()->json([
-            'puntaje1' => $test->puntaje1,
-            'puntaje2' => $test->puntaje2,
-            'puntaje3' => $test->puntaje3,
-            'puntaje4' => $test->puntaje4,
-            'puntaje5' => $test->puntaje5,
-            'resultado' => $test->resultado ?? null,
-        ]);
+        // Retornamos todos los puntajes, la interpretación y las respuestas JSON
+        $response = [];
+
+        if ($test->puntaje1 !== null) $response['puntaje1'] = $test->puntaje1;
+        if ($test->puntaje2 !== null) $response['puntaje2'] = $test->puntaje2;
+        if ($test->puntaje3 !== null) $response['puntaje3'] = $test->puntaje3;
+        if ($test->puntaje4 !== null) $response['puntaje4'] = $test->puntaje4;
+        if ($test->puntaje5 !== null) $response['puntaje5'] = $test->puntaje5;
+        if ($test->resultado !== null) $response['resultado'] = $test->resultado;
+        if ($test->respuesta && $test->respuesta->respuestas_json !== null) {
+            $response['respuestas_json'] = $test->respuesta->respuestas_json;
+        }
+
+        return response()->json($response);
     }
 
     /**
